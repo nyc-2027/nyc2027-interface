@@ -1,4 +1,5 @@
 export const indicativeUsdRate = 26000;
+export const internationalGolfPriceVnd = 3000000;
 export const internationalPackages = [
   { id: 'delegate', name: 'Delegate Package', price: 295 },
   { id: 'experience', name: 'Experience Package', price: 350 },

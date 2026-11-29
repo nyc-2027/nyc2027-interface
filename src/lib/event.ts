@@ -26,11 +26,11 @@ export const addons: Addon[] = [
   { id: 'tour16', day: '16', name: 'Tour · Chiều 16/01', detail: 'Nửa ngày · Đã bao gồm vé vào cửa các khu du lịch Hoa Lư, Tam Cốc, Bích Động, Bái Đính, Tràng An', price: 700000, category: 'experience' },
   { id: 'tour17', day: '17', name: 'Tour · Sáng 17/01', detail: 'Nửa ngày · Đã bao gồm vé vào cửa các khu du lịch Hoa Lư, Tam Cốc, Bích Động, Bái Đính, Tràng An', price: 700000, category: 'experience' },
   { id: 'mineral', name: 'Tắm khoáng nóng', detail: '150.000đ/người', price: 150000, category: 'experience' },
-  { id: 'pickleball', day: '17', name: 'Tour · Chiều 17/01', detail: 'Có giải Pickleball · 500.000đ/người', price: 500000, category: 'experience' },
+  { id: 'pickleball', day: '17', name: 'Giải Pickleball giao hữu', detail: 'Sáng 17/01 · 500.000đ/người', price: 500000, category: 'experience' },
   { id: 'ga01', day: '15', name: 'JCI Vietnam General Assembly 01', detail: 'Chiều 15/01 · Miễn phí', price: 0, category: 'experience' },
   { id: 'thanglong', day: '16', name: 'Inauguration Ceremony JCI Thanglong', detail: 'Sáng 16/01 · Miễn phí', price: 0, category: 'experience' },
   { id: 'awards', day: '16', name: 'JCI Vietnam Awards', detail: 'Chiều 16/01 · Miễn phí', price: 0, category: 'experience' },
-  { id: 'golf', day: '15', name: 'Impactor Golf Cup', detail: 'Giải Golf Quốc tế NYC 2027 · Chiều 15/01', price: 3000000, category: 'experience' },
+  { id: 'golf', day: '15', name: 'Impactor Golf Cup', detail: 'Giải Golf Quốc tế NYC 2027 · Chiều 15/01', price: 2500000, category: 'experience' },
 ];
 export function addonsForMode(mode: TravelMode) { return addons.filter(a => mode === 'group' || !['villa15', 'villa16'].includes(a.id)); }
 export function serviceQuantity(id: string, quantity: number) { return id.startsWith('villa') ? Math.ceil(quantity / 8) : quantity; }

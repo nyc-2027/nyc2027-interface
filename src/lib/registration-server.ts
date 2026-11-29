@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { addons, calculateTotal, currentTier, servicesForMode, type Order, type ProgramTicket } from './event';
-import { internationalPackages } from './international';
+import { internationalPackages, internationalGolfPriceVnd } from './international';
 import { jciChapters } from './chapters';
 
 export function digest(token: string) { return createHash('sha256').update(token).digest('hex'); }
@@ -43,7 +43,7 @@ export function buildRegistration(input: Record<string, unknown>) {
   const country = text('country', 100, international);
   const rate = Number(process.env.USD_VND_RATE || 26000);
   if (!Number.isFinite(rate) || rate <= 0) throw new Error('Invalid exchange rate');
-  const golfVnd = international && selected.includes('golf') ? addons.find(a => a.id === 'golf')!.price : 0;
+  const golfVnd = international && selected.includes('golf') ? internationalGolfPriceVnd : 0;
   const total = international ? Math.round((pack!.price + golfVnd / rate) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket);
   const order: Order = { programTicket: international ? undefined : programTicket as ProgramTicket, handicap, quantity, id: `NYC27-${randomBytes(8).toString('hex').toUpperCase()}`, name: text('name', 120, true), email, phone: text('phone', 30, true), chapter, country, note: text('note', 1000), member, tier, travelMode, addons: selected, total, currency: international ? 'USD' : 'VND', ...(international ? { internationalPackageId: pack!.id } : {}), status: 'pending', createdAt: new Date().toISOString() };
   const amount = international ? Math.round(pack!.price * rate) + golfVnd : total;

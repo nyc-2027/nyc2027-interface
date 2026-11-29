@@ -2,8 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { register, restoreBooking, type Booking } from '@/lib/registration-client';
-import { internationalPackages, delegateBenefits, experienceBenefits, indicativeUsdRate, usd, type InternationalPackageId } from '@/lib/international';
-import { addons, money, currentTier, type Order } from '@/lib/event';
+import { internationalGolfPriceVnd, internationalPackages, delegateBenefits, experienceBenefits, indicativeUsdRate, usd, type InternationalPackageId } from '@/lib/international';
+import { money, currentTier, type Order } from '@/lib/event';
 import { Check, ShieldCheck, Ticket } from './icon';
 import { LocalizedLink as Link } from './locale-provider';
 
@@ -14,7 +14,7 @@ export default function InternationalRegistration() {
   const [error, setError] = useState('');
   const selectedPackage = internationalPackages.find(item => item.id === packageId)!;
   const [golf, setGolf] = useState(false);
-  const golfPrice = addons.find(item => item.id === 'golf')!.price;
+  const golfPrice = internationalGolfPriceVnd;
   const totalVnd = selectedPackage.price * indicativeUsdRate + (golf ? golfPrice : 0);
   const displayTotal = totalVnd / indicativeUsdRate;
 

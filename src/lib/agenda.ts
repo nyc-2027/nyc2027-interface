@@ -48,13 +48,13 @@ export const program: ProgramDay[] = [
     date: '17', weekday: { vi: 'CHỦ NHẬT', en: 'SUNDAY' },
     theme: { vi: 'Lan tỏa', en: 'Momentum' },
     sessions: [
-      { time: 'PM', name: { vi: 'Giải Pickleball Giao hữu NYC 2027', en: 'NYC 2027 Pickleball Friendly' }, description: {
-        vi: 'Buổi chiều sôi động để các chapter cùng giao lưu, rèn sức và lan tỏa tinh thần đồng đội trước khi lên đường.',
-        en: 'An energetic afternoon of friendly matches across chapters before the journey home.',
+      { time: 'AM', name: { vi: 'Giải Pickleball Giao hữu NYC 2027', en: 'NYC 2027 Pickleball Friendly' }, description: {
+        vi: 'Buổi sáng sôi động để các chapter cùng giao lưu, rèn sức và lan tỏa tinh thần đồng đội trước khi lên đường.',
+        en: 'An energetic morning of friendly matches across chapters before the journey home.',
       } },
       { time: '08:00', module: true, venue: 'tour', name: { vi: 'Tour khám phá Di sản Ninh Bình', en: 'Ninh Binh Heritage Tour' }, description: {
-        vi: 'Tràng An, Tam Cốc, Hoa Lư: một hành trình về miền di sản để mỗi đại biểu mang theo cảm hứng cho năm mới.',
-        en: 'Trang An, Tam Coc, Hoa Lu: a journey through world heritage so every delegate takes inspiration home for the year ahead.',
+        vi: 'Tràng An, Tam Cốc, Hoa Lư: một hành trình về miền di sản để mỗi đại biểu mang theo cảm hứng cho năm mới. Bao gồm phương tiện di chuyển, vé tham quan & trải nghiệm, bữa trưa đặc sản Ninh Bình.',
+        en: 'Trang An, Tam Coc, Hoa Lu: a journey through world heritage so every delegate takes inspiration home for the year ahead. Includes transport, admission and experience tickets, and a lunch featuring Ninh Binh specialities.',
       } },
     ],
   },

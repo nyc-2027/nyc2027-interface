@@ -14,7 +14,7 @@ test('total includes each selected service once and ignores unknown service IDs'
   assert.equal(calculateTotal('priority', 'member', []), 1950000);
   assert.equal(calculateTotal('priority', 'member', ['bus', 'stay15', 'stay16']), 4190000);
   assert.equal(calculateTotal('priority', 'non-member', ['bus', 'bus', 'unknown']), 2550000);
-  assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 25590000);
+  assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 25090000);
 });
 test('Priority ends at midnight Vietnam time after December 20', () => {
   assert.equal(currentTier(new Date('2026-12-20T23:59:59+07:00')), 'priority');
@@ -48,9 +48,9 @@ test('confirmed revenue keeps USD and legacy VND orders in their own currencies'
   assert.equal(confirmedRevenue([base, { ...usdOrder, status: 'pending' }]), orderMoney(base));
 });
 
-test('program follows the eight sessions and times supplied in Agenda.md', () => {
+test('program follows the revised schedule including Gala Night and morning pickleball', () => {
   assert.deepEqual(program.map(day => day.sessions.map(session => session.time)), [
-    ['14:00', 'PM', '19:00'], ['08:30', '13:00', '19:00'], ['07:30', '08:00'],
+    ['14:00', 'PM', '18:00'], ['08:30', '13:00', '16:30', '18:30'], ['AM', '08:00'],
   ]);
   assert.equal(program[0].sessions[1].module, true);
   assert.equal(program[2].sessions[1].module, true);

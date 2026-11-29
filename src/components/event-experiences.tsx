@@ -49,7 +49,7 @@ export default function EventExperiences() {
           <h2>{t("Mỗi cú đánh,")}<br /><em>{t("một kết nối mới.")}</em></h2>
           <p>{t("Khép lại hành trình NYC 2027 bằng những trận đấu giao hữu và tinh thần gắn kết của cộng đồng JCI.")}</p>
           <dl className="experience-details">
-            <div><dt>{t("Thời gian")}</dt><dd>{locale === 'en' ? 'Afternoon · Sunday, 17 January 2027' : 'Chiều · Chủ Nhật, 17/01/2027'}</dd></div>
+            <div><dt>{t("Thời gian")}</dt><dd>{locale === 'en' ? 'Morning · Sunday, 17 January 2027' : 'Sáng · Chủ Nhật, 17/01/2027'}</dd></div>
             <div><dt>{t("Địa điểm")}</dt><dd>{t('Khu Wyndham Grand Vedana')}</dd></div>
             <div><dt>{t("Thông tin tham gia")}</dt><dd>{t("Thể thức và hướng dẫn đăng ký sẽ được BTC cập nhật.")}</dd></div>
           </dl>
