@@ -16,7 +16,13 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('1050000'));
   assert.ok(context.includes('500000'));
   assert.ok(context.length < 11000);
-  assert.ok(eventChatContext('en').includes('Respond in English'));
+  for (const locale of ['vi', 'en'] as const) {
+    const prompt = eventChatContext(locale);
+    assert.ok(prompt.includes('Detect the natural language of the latest USER message'));
+    assert.ok(prompt.includes('English question => English answer'));
+    assert.ok(!prompt.includes('Respond in Vietnamese.'));
+    assert.ok(prompt.includes(`only then fall back to ${locale === 'en' ? 'English' : 'Vietnamese'}`));
+  }
 });
 test('unsupported answers and invented evidence use the safe event fallback', () => {
   const context = eventChatContext('vi');

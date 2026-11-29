@@ -1,4 +1,7 @@
 /* Slow movement at the edges leaves the event content in the foreground. */
+.assistant-fab.chatbot-launcher { padding: 4px; }
+.chatbot-launcher-avatar { display: block; width: 56px; height: 56px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 35% 25%, #c9f7ff, #72d5f5 58%, #438de0); padding: 3px; }
+.assistant-header .chatbot-avatar { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: linear-gradient(145deg, #c9f7ff, #72c9f5); padding: 2px; border: 1px solid #baf4ff80; }
 .immersive-site { position: relative; isolation: isolate; }
 .ambient-lights { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; contain: paint; }
 .event-particles { position: fixed; inset: 0; pointer-events: none; z-index: -1; }

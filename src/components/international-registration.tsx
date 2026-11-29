@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import Payment from './payment';
 import { register, restoreBooking, type Booking } from '@/lib/registration-client';
 import { internationalPackages, delegateBenefits, experienceBenefits, indicativeUsdRate, usd, type InternationalPackageId } from '@/lib/international';
 import { addons, money, currentTier, type Order } from '@/lib/event';
@@ -45,7 +44,7 @@ export default function InternationalRegistration() {
   return (
     <section className="registration-card international-registration" aria-labelledby="international-title">
       <div className="modal-header"><div><p className="eyebrow blue">INTERNATIONAL DELEGATES</p><h2 id="international-title">Your NYC 2027 journey</h2></div></div>
-      <div className="registration-steps">{['Choose your package', 'Delegate details', 'Registration'].map((label, index) => <span key={label} className={step >= index ? 'active' : ''}><b>{step > index ? <Check size={13} /> : index + 1}</b>{label}</span>)}</div>
+      <div className="registration-steps">{['Choose your package', 'Delegate details'].map((label, index) => <span key={label} className={step >= index ? 'active' : ''}><b>{step > index ? <Check size={13} /> : index + 1}</b>{label}</span>)}</div>
       <div className="demo-notice"><ShieldCheck size={19} /><span>Registration is saved securely. Payment is verified by the COC.</span></div>
       {step === 0 && <div className="registration-content">
         <fieldset className="international-package-options"><legend>Select your package</legend>
@@ -62,7 +61,7 @@ export default function InternationalRegistration() {
         <label className="cart-addon"><input type="checkbox" checked={golf} onChange={e => setGolf(e.target.checked)} /><span>Golf Tournament<small>Afternoon · 15 January 2027 · Tràng An Golf & Resort</small></span><strong className="addon-price">Approx. {usd(golfPrice / indicativeUsdRate)} USD<small>{money(golfPrice)} / person</small></strong></label>
         <div className="international-terms"><h3>Before you book</h3><ul><li>Airport transfers operate on the COC group schedule.</li><li>Flights, extra nights, single-room upgrades and private transfers outside the group schedule are not included.</li><li>No lunch on 17 January.</li></ul><p>Indicative conversion only: 1 USD = 26,000 VND, as stated in the event package poster.</p></div>
         <div className="cart-total"><span>{selectedPackage.name}<small>01 delegate · Twin sharing{golf ? ' · Golf included' : ''}</small></span><strong>{golf ? 'Approx. ' : ''}{usd(displayTotal)} USD</strong></div>
-        {golf && <p className="showcase-note">Estimated bank transfer: {money(totalVnd)}. Golf is charged at {money(golfPrice)}; the exact VND total and configured exchange rate are shown with your payment QR.</p>}
+        {golf && <p className="showcase-note">Golf is charged at {money(golfPrice)} per person. USD conversion is indicative.</p>}
         <button className="button navy full" onClick={() => setStep(1)}>Continue to delegate details</button>
       </div>}
       {step === 1 && <form className="registration-content" onSubmit={submit}>
@@ -77,10 +76,21 @@ export default function InternationalRegistration() {
         </div>
         <label className="consent"><input type="checkbox" required />I consent to storing my registration details for event organisation and payment reconciliation.</label>
         <div className="order-mini-summary"><Ticket size={20} /><span>{selectedPackage.name}{golf ? ' + Golf' : ''}</span><strong>{golf ? 'Approx. ' : ''}{usd(displayTotal)} USD</strong></div>
-        <button className="button navy full" type="submit" disabled={busy}>{busy ? 'Generating…' : 'Get QR code'}</button>
+        <button className="button navy full" type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Complete registration'}</button>
         <button className="back-link" type="button" onClick={() => setStep(0)}>Back to packages</button>
       </form>}
-      {step === 2 && booking && <Payment booking={booking} english />}
+      {step === 2 && booking && <div className="registration-content" role="status">
+        <h3>Thank you, {booking.order.name}!</h3>
+        <p>Your registration has been received.</p>
+        <dl className="experience-details">
+          <div><dt>Registration ID</dt><dd>{booking.order.id}</dd></div>
+          <div><dt>Package</dt><dd>{internationalPackages.find(item => item.id === booking.order.internationalPackageId)?.name}{booking.order.addons.includes('golf') ? ' + Golf' : ''}</dd></div>
+          <div><dt>Email</dt><dd>{booking.order.email}</dd></div>
+          <div><dt>Total</dt><dd>{usd(booking.order.total)} USD</dd></div>
+        </dl>
+        <p>Payment has not been confirmed. For payment arrangements or assistance, please contact the COC at <a href="tel:+84941752949">+84 941 752 949</a> (Đỗ Diệu Linh).</p>
+        <Link className="button navy full" href="/">Back to the event</Link>
+      </div>}
       {error && <p className="form-error" role="alert">{error}</p>}
     </section>
   );

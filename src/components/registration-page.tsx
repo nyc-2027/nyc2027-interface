@@ -3,7 +3,7 @@
 import Registration from './registration';
 import Brand from './brand';
 import InternationalRegistration from './international-registration';
-import { LanguageSwitcher, LocalizedLink as Link, useLocale } from './locale-provider';
+import { LocalizedLink as Link, useLocale } from './locale-provider';
 
 export default function RegistrationPageContent() {
   const { locale, t } = useLocale();
@@ -11,7 +11,7 @@ export default function RegistrationPageContent() {
     <div className="registration-page">
       <header className="registration-page-header container">
         <Brand variant="lfi" />
-        <div className="registration-page-links"><LanguageSwitcher /><Link className="event-return" href="/">{t('Về trang sự kiện')}</Link></div>
+        <div className="registration-page-links"><Link className="event-return" href="/">{t('Về trang sự kiện')}</Link></div>
       </header>
       <main className="registration-page-main container">
         <div className="registration-page-intro">

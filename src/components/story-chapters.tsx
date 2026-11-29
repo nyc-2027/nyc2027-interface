@@ -6,7 +6,7 @@ import { LocalizedLink as Link, useLocale } from './locale-provider';
 export default function StoryChapters() {
   const { locale } = useLocale();
   const chapters = [
-    { session: program[0].sessions[0], day: '15.01', photo: 'warriors-BaE__94o.jpg', detail: 'trang-an.jpg' },
+    { session: program[0].sessions[0], day: '15.01', photo: 'jcivn.natcon26.webp', detail: 'trang-an.jpg' },
     { session: program[0].sessions[2], day: '15.01', photo: 'nhahangtre.jpg', detail: 'tam-coc.jpg' },
     { session: program[1].sessions[1], day: '16.01', photo: 'times-97XoNChy.jpg', detail: 'bai-dinh.jpg' },
     { session: program[1].sessions[2], day: '16.01', photo: 'lenhamchuc.jpg', detail: 'hoa-lu.jpg' },

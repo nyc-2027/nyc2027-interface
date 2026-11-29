@@ -42,16 +42,3 @@ export function LocalizedLink({ href, scroll, ...props }: ComponentProps<typeof 
   return <NextLink href={destination} scroll={isLanding ? false : scroll} {...props} />;
 }
 
-export function LanguageSwitcher() {
-  const { locale, t } = useLocale();
-  const pathname = usePathname();
-  const vietnamesePath = pathname.replace(/^\/en(?=\/|$)/, '') || '/';
-  const englishPath = `/en${vietnamesePath === '/' ? '' : vietnamesePath}`;
-  return (
-    <nav className="language-switcher" aria-label={t('Ngôn ngữ')}>
-      <NextLink href={vietnamesePath} scroll={false} lang="vi" aria-current={locale === 'vi' ? 'page' : undefined}>VI</NextLink>
-      <span aria-hidden="true">/</span>
-      <NextLink href={englishPath} scroll={false} lang="en" aria-current={locale === 'en' ? 'page' : undefined}>EN</NextLink>
-    </nav>
-  );
-}
