@@ -73,12 +73,20 @@ test('hotel and villa cannot be booked together for the same night', () => {
   assert.throws(() => buildRegistration({ ...details, travelMode: 'group', quantity: 8, addons: ['stay15', 'villa15'] }));
   assert.doesNotThrow(() => buildRegistration({ ...details, travelMode: 'group', quantity: 8, addons: ['stay15', 'villa16'] }));
 });
+test('international extras use fixed USD prices and cannot be charged as domestic services', () => {
+  const rate = Number(process.env.USD_VND_RATE || 26000);
+  const result = buildRegistration({ ...details, currency: 'USD', country: 'Singapore', internationalPackageId: 'delegate', addons: ['pickleball', 'afterparty', 'afterparty'] });
+  assert.equal(result.order.total, 375);
+  assert.equal(result.payment.amount, 375 * rate);
+  assert.deepEqual(result.order.addons, ['pickleball', 'afterparty']);
+  assert.throws(() => buildRegistration({ ...details, addons: ['afterparty'] }));
+});
 test('international golf adds exact VND fee, retains the selected add-on and validates handicap', () => {
   const base = { ...details, currency: 'USD', country: 'Singapore', internationalPackageId: 'delegate', addons: ['golf'], handicap: '12.5' };
   const result = buildRegistration(base);
   const rate = Number(process.env.USD_VND_RATE || 26000);
-  assert.equal(result.payment.amount, Math.round(295 * rate) + 3000000);
-  assert.equal(result.order.total, Math.round((295 + 3000000 / rate) * 100) / 100);
+  assert.equal(result.payment.amount, Math.round((295 + 120) * rate));
+  assert.equal(result.order.total, 415);
   assert.deepEqual(result.order.addons, ['golf']);
   assert.equal(result.order.handicap, '12.5');
   assert.throws(() => buildRegistration({ ...base, handicap: '' }));

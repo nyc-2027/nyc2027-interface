@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { register, restoreBooking, type Booking } from '@/lib/registration-client';
-import { internationalGolfPriceVnd, internationalPackages, delegateBenefits, experienceBenefits, indicativeUsdRate, usd, type InternationalPackageId } from '@/lib/international';
+import { internationalAddons, internationalGolfPriceUsd, internationalPackages, delegateBenefits, experienceBenefits, usd, type InternationalPackageId } from '@/lib/international';
 import { currentTier, type Order } from '@/lib/event';
 import { Check, ShieldCheck, Ticket } from './icon';
 import { LocalizedLink as Link } from './locale-provider';
@@ -14,9 +14,12 @@ export default function InternationalRegistration() {
   const [error, setError] = useState('');
   const selectedPackage = internationalPackages.find(item => item.id === packageId)!;
   const [golf, setGolf] = useState(false);
-  const golfPrice = internationalGolfPriceVnd;
-  const totalVnd = selectedPackage.price * indicativeUsdRate + (golf ? golfPrice : 0);
-  const displayTotal = totalVnd / indicativeUsdRate;
+  const [extras, setExtras] = useState<string[]>([]);
+  const extrasUsd = internationalAddons.filter(item => extras.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
+  const extrasLabel = internationalAddons.filter(item => extras.includes(item.id)).map(item => item.name).join(' + ');
+  const golfPrice = internationalGolfPriceUsd;
+
+  const displayTotal = selectedPackage.price + (golf ? golfPrice : 0) + extrasUsd;
 
   useEffect(() => { const saved = restoreBooking(true); if (saved) { setBooking(saved); setStep(2); } }, []);
 
@@ -28,7 +31,7 @@ export default function InternationalRegistration() {
       name: String(form.get('name') ?? '').trim(), email: String(form.get('email') ?? '').trim(),
       phone: String(form.get('phone') ?? '').trim(), chapter: String(form.get('chapter') ?? '').trim(),
       note: String(form.get('note') ?? '').trim(), country: String(form.get('country') ?? '').trim(),
-      tier: currentTier(), member: 'non-member', travelMode: 'group', addons: golf ? ['golf'] : [], currency: 'USD',
+      tier: currentTier(), member: 'non-member', travelMode: 'group', addons: [...(golf ? ['golf'] : []), ...extras], currency: 'USD',
       handicap: golf ? String(form.get('handicap') ?? '') : undefined,
       internationalPackageId: packageId, total: displayTotal, status: 'pending', createdAt: new Date().toISOString(),
     };
@@ -57,10 +60,11 @@ export default function InternationalRegistration() {
 
           </label>)}
         </fieldset>
-        <h3 className="cart-section-title">Optional experience</h3>
-        <label className="cart-addon"><input type="checkbox" checked={golf} onChange={e => setGolf(e.target.checked)} /><span>Golf Tournament<small>Afternoon · 15 January 2027 · Tràng An Golf & Resort</small></span><strong className="addon-price">Approx. {usd(golfPrice / indicativeUsdRate)} USD<small>/ person</small></strong></label>
+        <h3 className="cart-section-title">Optional experiences</h3>
+        {internationalAddons.map(item => <label className="cart-addon" key={item.id}><input type="checkbox" checked={extras.includes(item.id)} onChange={e => setExtras(previous => e.target.checked ? [...previous, item.id] : previous.filter(id => id !== item.id))} /><span>{item.name}<small>{item.id === 'pickleball' ? 'Morning · 17 January 2027' : 'From 22:00, 16 January 2027'}</small></span><strong className="addon-price">{usd(item.price)} USD<small>/ person</small></strong></label>)}
+        <label className="cart-addon"><input type="checkbox" checked={golf} onChange={e => setGolf(e.target.checked)} /><span>Golf Tournament<small>Afternoon · 15 January 2027 · Tràng An Golf & Resort</small></span><strong className="addon-price">{usd(golfPrice)} USD<small>/ person</small></strong></label>
         <div className="international-terms"><h3>Before you book</h3><ul><li>Airport transfers operate on the COC group schedule.</li><li>Flights, extra nights, single-room upgrades and private transfers outside the group schedule are not included.</li><li>No lunch on 17 January.</li></ul><p>USD converted at the current exchange rate</p></div>
-        <div className="cart-total"><span>{selectedPackage.name}<small>01 delegate · Twin sharing{golf ? ' · Golf included' : ''}</small></span><strong>{golf ? 'Approx. ' : ''}{usd(displayTotal)} USD</strong></div>
+        <div className="cart-total"><span>{selectedPackage.name}<small>01 delegate · Twin sharing{golf ? ' · Golf included' : ''}{extrasLabel ? ' · ' + extrasLabel : ''}</small></span><strong>{usd(displayTotal)} USD</strong></div>
 
         <button className="button navy full" onClick={() => setStep(1)}>Continue to delegate details</button>
       </div>}
@@ -75,7 +79,7 @@ export default function InternationalRegistration() {
           <label className="field full-field">Travel and dietary notes<textarea name="note" rows={3} maxLength={1000} placeholder="Flight details, dietary requirements, room sharing or other support…" /></label>
         </div>
         <label className="consent"><input type="checkbox" required />I consent to storing my registration details for event organisation and payment reconciliation.</label>
-        <div className="order-mini-summary"><Ticket size={20} /><span>{selectedPackage.name}{golf ? ' + Golf' : ''}</span><strong>{golf ? 'Approx. ' : ''}{usd(displayTotal)} USD</strong></div>
+        <div className="order-mini-summary"><Ticket size={20} /><span>{selectedPackage.name}{golf ? ' + Golf' : ''}{extrasLabel ? ' + ' + extrasLabel : ''}</span><strong>{usd(displayTotal)} USD</strong></div>
         <button className="button navy full" type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Complete registration'}</button>
         <button className="back-link" type="button" onClick={() => setStep(0)}>Back to packages</button>
       </form>}
@@ -84,7 +88,7 @@ export default function InternationalRegistration() {
         <p>Your registration has been received.</p>
         <dl className="experience-details">
           <div><dt>Registration ID</dt><dd>{booking.order.id}</dd></div>
-          <div><dt>Package</dt><dd>{internationalPackages.find(item => item.id === booking.order.internationalPackageId)?.name}{booking.order.addons.includes('golf') ? ' + Golf' : ''}</dd></div>
+          <div><dt>Package</dt><dd>{internationalPackages.find(item => item.id === booking.order.internationalPackageId)?.name}{booking.order.addons.includes('golf') ? ' + Golf' : ''}{internationalAddons.filter(item => booking.order.addons.includes(item.id)).map(item => ' + ' + item.name).join('')}</dd></div>
           <div><dt>Email</dt><dd>{booking.order.email}</dd></div>
           <div><dt>Total</dt><dd>{usd(booking.order.total)} USD</dd></div>
         </dl>

@@ -1,5 +1,9 @@
 export const indicativeUsdRate = 26000;
-export const internationalGolfPriceVnd = 3000000;
+export const internationalGolfPriceUsd = 120;
+export const internationalAddons = [
+  { id: 'pickleball', name: 'Pickleball', price: 20 },
+  { id: 'afterparty', name: 'After party', price: 60 },
+] as const;
 export const internationalPackages = [
   { id: 'delegate', name: 'Delegate Package', price: 295 },
   { id: 'experience', name: 'Experience Package', price: 350 },
@@ -9,7 +13,7 @@ export const delegateBenefits = [
   '2 nights at Wyndham Grand Vedana', 'Breakfast on 16 & 17 January',
   'Lunch on 15 & 16 January', 'Welcome Night & Gala Night',
   'Hanoi – Ninh Binh return transfers', 'Scheduled group airport pickup & drop-off',
-  'Private after-party for international delegates'
+
 ];
 export const experienceBenefits = [
   'Half-day Ninh Binh tour on 15 January',
