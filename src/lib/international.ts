@@ -9,8 +9,9 @@ export const delegateBenefits = [
   '2 nights at Wyndham Grand Vedana', 'Breakfast on 16 & 17 January',
   'Lunch on 15 & 16 January', 'Welcome Night & Gala Night',
   'Hanoi – Ninh Binh return transfers', 'Scheduled group airport pickup & drop-off',
+  'Private after-party for international delegates'
 ];
 export const experienceBenefits = [
-  'Half-day Ninh Binh tour on 15 January', 'Private after-party for international delegates',
+  'Half-day Ninh Binh tour on 15 January',
 ];
 export const usd = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);

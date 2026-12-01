@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { register, restoreBooking, type Booking } from '@/lib/registration-client';
 import { internationalGolfPriceVnd, internationalPackages, delegateBenefits, experienceBenefits, indicativeUsdRate, usd, type InternationalPackageId } from '@/lib/international';
-import { money, currentTier, type Order } from '@/lib/event';
+import { currentTier, type Order } from '@/lib/event';
 import { Check, ShieldCheck, Ticket } from './icon';
 import { LocalizedLink as Link } from './locale-provider';
 
@@ -54,14 +54,14 @@ export default function InternationalRegistration() {
             <h3>{item.name}</h3><strong>{usd(item.price)} <small>USD / person</small></strong><p>Twin sharing</p>
             {item.id === 'experience' && <p className="package-inherits">All Delegate Package benefits, plus</p>}
             <ul>{(item.id === 'delegate' ? delegateBenefits : experienceBenefits).map(benefit => <li key={benefit}><Check size={15} />{benefit}</li>)}</ul>
-            <span className="package-indicative">Approx. {money(item.price * indicativeUsdRate)}</span>
+
           </label>)}
         </fieldset>
         <h3 className="cart-section-title">Optional experience</h3>
-        <label className="cart-addon"><input type="checkbox" checked={golf} onChange={e => setGolf(e.target.checked)} /><span>Golf Tournament<small>Afternoon · 15 January 2027 · Tràng An Golf & Resort</small></span><strong className="addon-price">Approx. {usd(golfPrice / indicativeUsdRate)} USD<small>{money(golfPrice)} / person</small></strong></label>
-        <div className="international-terms"><h3>Before you book</h3><ul><li>Airport transfers operate on the COC group schedule.</li><li>Flights, extra nights, single-room upgrades and private transfers outside the group schedule are not included.</li><li>No lunch on 17 January.</li></ul><p>Indicative conversion only: 1 USD = 26,000 VND, as stated in the event package poster.</p></div>
+        <label className="cart-addon"><input type="checkbox" checked={golf} onChange={e => setGolf(e.target.checked)} /><span>Golf Tournament<small>Afternoon · 15 January 2027 · Tràng An Golf & Resort</small></span><strong className="addon-price">Approx. {usd(golfPrice / indicativeUsdRate)} USD<small>/ person</small></strong></label>
+        <div className="international-terms"><h3>Before you book</h3><ul><li>Airport transfers operate on the COC group schedule.</li><li>Flights, extra nights, single-room upgrades and private transfers outside the group schedule are not included.</li><li>No lunch on 17 January.</li></ul><p>USD converted at the current exchange rate</p></div>
         <div className="cart-total"><span>{selectedPackage.name}<small>01 delegate · Twin sharing{golf ? ' · Golf included' : ''}</small></span><strong>{golf ? 'Approx. ' : ''}{usd(displayTotal)} USD</strong></div>
-        {golf && <p className="showcase-note">Golf is charged at {money(golfPrice)} per person. USD conversion is indicative.</p>}
+
         <button className="button navy full" onClick={() => setStep(1)}>Continue to delegate details</button>
       </div>}
       {step === 1 && <form className="registration-content" onSubmit={submit}>
