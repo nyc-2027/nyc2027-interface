@@ -17,7 +17,7 @@ export default function RegistrationPageContent() {
         <div className="registration-page-intro">
           <p className="eyebrow mint">15 – 17.01.2027 · NINH BINH</p>
           <h1>{locale === 'vi' ? <>Đăng ký <em>tham dự.</em></> : <>Join the <em>journey.</em></>}</h1>
-          <p>{locale === 'vi' ? 'Chọn combo và các dịch vụ phù hợp cho hành trình của bạn tại NYC 2027.' : 'Two curated packages for international delegates. Choose your NYC 2027 experience.'}</p>
+          <p>{locale === 'vi' ? 'Chọn gói tham dự, thêm hoạt động yêu thích và hoàn tất thông tin cho hành trình NYC 2027 của bạn.' : 'Two curated packages for international delegates. Choose your NYC 2027 experience.'}</p>
         </div>
         {locale === 'en' ? <InternationalRegistration /> : <Registration />}
       </main>
