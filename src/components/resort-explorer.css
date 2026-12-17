@@ -1,0 +1,66 @@
+.resort-explorer { --resort-cyan: #89e7ff; --resort-muted: #afc7e8; --resort-gold: #f4cf86; }
+.resort-intro { position: relative; min-height: 440px; display: flex; align-items: end; isolation: isolate; overflow: hidden; }
+.resort-intro > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.resort-intro::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #020b44c9, #020b4440), linear-gradient(0deg, #050d55f0, transparent 80%); z-index: -1; }
+.resort-intro-copy { padding: 48px; max-width: 800px; }
+.resort-intro-copy > p:first-child { color: #b9f1ff; font-size: 13px; margin-bottom: 20px; }
+.resort-intro-copy > p:last-child { max-width: 530px; line-height: 1.9; font-size: 14px; color: #e1ebfc; margin-top: 24px; }
+.resort-browser { scroll-margin-top: 100px; }
+.resort-categories { display: flex; border-bottom: 1px solid #89e7ff40; gap: 28px; margin: 22px 0 26px; flex-wrap: wrap; }
+.resort-categories button { background: transparent; color: var(--resort-muted); padding: 17px 0; border-bottom: 2px solid transparent; font-size: 14px; }
+.resort-categories button[aria-pressed=true] { color: var(--resort-cyan); border-bottom-color: var(--resort-cyan); }
+.resort-places { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+.resort-places button { background: transparent; border: 1px solid #89e7ff40; border-radius: 4px; color: #d1e3ff; padding: 10px 16px; font-size: 12px; line-height: 1.6; }
+.resort-places button[aria-pressed=true] { background: #89e7ff; color: #071f54; border-color: #89e7ff; }
+.resort-feature { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px; align-items: start; animation: resort-arrive .35s ease both; }
+.resort-gallery { min-width: 0; }
+.resort-main-photo { margin: 0; }
+.resort-main-photo > button { display: block; width: 100%; background: #071c4f; padding: 0; position: relative; cursor: zoom-in; }
+.resort-main-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.resort-enlarge { position: absolute; bottom: 14px; right: 14px; padding: 7px 11px; background: #061a4cbd; color: #fff; border: 1px solid #ffffff55; font-size: 11px; border-radius: 3px; }
+.resort-main-photo figcaption { display: flex; justify-content: space-between; gap: 16px; color: var(--resort-muted); font-size: 11px; margin-top: 12px; line-height: 1.7; }
+.resort-main-photo figcaption > span:last-child { flex-shrink: 0; }
+.resort-thumbnails { display: flex; gap: 10px; margin-top: 18px; }
+.resort-thumbnails button { width: 90px; padding: 3px; border: 1px solid transparent; border-radius: 2px; background: transparent; opacity: .6; }
+.resort-thumbnails button[aria-pressed=true] { border-color: var(--resort-cyan); opacity: 1; }
+.resort-thumbnails img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; display: block; }
+.resort-feature-copy { padding-top: 12px; }
+.resort-category-label { color: var(--resort-cyan); font-size: 12px; margin-bottom: 14px; }
+.resort-feature-copy h3 { font: 400 clamp(26px, 2.8vw, 38px)/1.25 'Lora', Georgia, serif; color: var(--resort-gold); letter-spacing: -.025em; }
+.resort-description { font-size: 14px; line-height: 1.9; color: #d4e1f7; margin-top: 20px; }
+.resort-feature-copy ul { list-style: none; padding: 0; margin: 22px 0; }
+.resort-feature-copy li { font-size: 13px; color: #e6eeff; padding: 10px 0; border-bottom: 1px solid #89e7ff22; }
+.resort-feature-copy li::before { content: '+'; color: var(--resort-cyan); margin-right: 12px; }
+.resort-benefit-note { border-left: 2px solid #89e7ff66; padding: 0 0 0 15px; margin-top: 24px; }
+.resort-benefit-note > span { color: var(--resort-gold); font-size: 12px; }
+.resort-benefit-note p { color: var(--resort-muted); font-size: 12px; line-height: 1.85; margin-top: 6px; }
+.resort-book-link { display: inline-flex; align-items: center; gap: 10px; color: var(--resort-cyan); font-size: 13px; margin-top: 26px; padding-bottom: 7px; border-bottom: 1px solid #89e7ff66; }
+.resort-book-link svg { rotate: -90deg; }
+.resort-photo-note { font-size: 11px; color: var(--resort-muted); margin-top: 28px; line-height: 1.8; }
+.resort-explorer button:focus-visible, .resort-explorer a:focus-visible { outline: 2px solid #f4cf86; outline-offset: 4px; }
+.resort-lightbox { position: fixed; inset: 0; margin: auto; padding: 48px 24px 20px; width: min(1200px, 95vw); max-height: 95dvh; border: 1px solid #89e7ff55; border-radius: 6px; background: #051442; color: #edf5ff; }
+.resort-lightbox::backdrop { background: #020823eb; backdrop-filter: blur(8px); }
+body:has(.resort-lightbox[open]) { overflow: hidden; }
+.resort-lightbox > img { width: 100%; height: 70dvh; object-fit: contain; }
+.resort-lightbox-close { position: absolute; top: 10px; right: 12px; padding: 6px; background: transparent; color: #fff; }
+.resort-lightbox-controls { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 12px; }
+.resort-lightbox-controls > button { background: #123b79; color: #fff; min-width: 44px; min-height: 44px; border-radius: 50%; }
+.resort-lightbox-controls > button:disabled { opacity: .25; }
+.resort-lightbox-controls p { font-size: 13px; text-align: center; line-height: 1.5; }
+.resort-lightbox-controls small { display: block; color: #afc7e8; margin-top: 6px; }
+@keyframes resort-arrive { from { opacity: .4; translate: 0 6px; } to { opacity: 1; translate: 0; } }
+@media (max-width: 900px) { .resort-feature { gap: 28px; } .resort-intro-copy { padding: 32px; } .resort-categories { gap: 20px; } }
+@media (max-width: 680px) {
+  .resort-intro { min-height: 390px; }
+  .resort-intro-copy { padding: 28px 22px; }
+  .resort-intro-copy > p:last-child { font-size: 13px; }
+  .resort-categories { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .resort-categories button { text-align: left; font-size: 12px; padding-block: 14px; }
+  .resort-places { gap: 8px; }
+  .resort-places button { padding: 8px 11px; font-size: 11px; }
+  .resort-feature { grid-template-columns: 1fr; gap: 24px; }
+  .resort-feature-copy { padding: 0; }
+  .resort-lightbox { padding-inline: 12px; }
+  .resort-lightbox > img { height: 62dvh; }
+}
+@media (prefers-reduced-motion: reduce) { .resort-feature { animation: none; } }

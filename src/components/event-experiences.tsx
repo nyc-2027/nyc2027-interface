@@ -2,6 +2,7 @@
 import { LocalizedLink as Link } from './locale-provider';
 import { useLocale } from './locale-provider';
 import HeritageMarquee from './heritage-marquee';
+import ResortExplorer from './resort-explorer';
 import { CalendarDays, MapPin } from './icon';
 
 type Photo = { image: string; title: string; description: string };
@@ -58,36 +59,7 @@ export default function EventExperiences() {
       </div>
     </section>
 
-    <section className="section stay-showcase" id="luu-tru">
-      <div className="container">
-        <div className="experience-heading">
-          <p className="eyebrow blue">{t("PHÒNG NGHỈ & TIỆN ÍCH")}</p>
-          <h2>{t("Ngủ giữa hồ,")}<br /><em>{t("thức dậy giữa núi.")}</em></h2>
-          <p>{t("Wyndham Grand Vedana Ninh Bình — điểm dừng chân cho những ngày hội ngộ, giữa cảnh quan hồ nước và núi rừng.")}</p>
-        </div>
-        <div className="experience-grid stay-mosaic">
-          <PhotoCard image="vedana-deluxe.jpg" title={t("Phòng khách sạn")} description={locale === 'en' ? 'A restful room with a balcony and mountain views.' : 'Phòng nghỉ có ban công, đón ánh sáng và cảnh núi xanh.'} />
-          <PhotoCard image="vedana-villa.jpg" title="Villa" description={t("Không gian nghỉ ngơi và kết nối cho nhóm bạn.")} />
-        </div>
-        <p className="showcase-note">{t("Gói lưu trú đăng ký theo phòng ghép 2 người, bao gồm ăn sáng. Hình ảnh giới thiệu các không gian của khu nghỉ dưỡng, hạng phòng cụ thể được BTC xác nhận.")}</p>
-        <div className="experience-action"><Link href="/dang-ky" className="button navy">{t("Xem lựa chọn tham dự & lưu trú")}</Link></div>
-      </div>
-    </section>
-
-    <section className="section experience-section" id="khong-gian">
-      <div className="container">
-        <div className="experience-heading">
-          <p className="eyebrow mint">{t("KHÔNG GIAN TỔ CHỨC")}</p>
-          <h2>{t("Hội trường, phòng họp")}<br /><em>{t("và nhà hàng.")}</em></h2>
-          <p>{t("Tất cả nằm trong cùng khu Wyndham Grand Vedana, thuận tiện di chuyển giữa chương trình và thời gian nghỉ ngơi.")}</p>
-        </div>
-        <div className="experience-grid three-columns">
-          <PhotoCard image="times-97XoNChy.jpg" title="Times Hall" description={t("Hội trường không cột, không gian cho lễ vinh danh và Gala.")} />
-          <PhotoCard image="tre-res.jpg" title={t("Nhà hàng Tre")} description={t("Kiến trúc mái tre và không gian mở bên hồ cho những bữa tiệc kết nối.")} />
-          <PhotoCard image="warriors-BaE__94o.webp" title="Warriors" description={t("Phòng họp trang bị màn hình LED, phục vụ các phiên làm việc.")} />
-        </div>
-      </div>
-    </section>
+    <ResortExplorer />
 
     <section className="section heritage-section" id="diem-den">
       <div className="container">
