@@ -27,6 +27,9 @@ export function buildRegistration(input: Record<string, unknown>) {
   if (!Array.isArray(input.addons) || input.addons.some(id => typeof id !== 'string' || !addons.some(a => a.id === id) && !(input.currency === 'USD' && internationalAddons.some(a => a.id === id)))) throw new Error('Invalid services');
   const selected = input.currency === 'USD' ? [...new Set(input.addons as string[])] : servicesForMode(travelMode, input.addons);
   const international = input.currency === 'USD';
+  if (input.earlyImpactor !== undefined && typeof input.earlyImpactor !== 'boolean') throw new Error('Invalid Early Impactor selection');
+  if (international && input.earlyImpactor === true) throw new Error('Early Impactor applies to domestic registrations only');
+  const earlyImpactor = !international && input.earlyImpactor === true;
   const pack = internationalPackages.find(p => p.id === input.internationalPackageId);
   if (international && !pack) throw new Error('Invalid package');
   const programTicket = input.programTicket ?? 'combo';
@@ -45,8 +48,8 @@ export function buildRegistration(input: Record<string, unknown>) {
   if (!Number.isFinite(rate) || rate <= 0) throw new Error('Invalid exchange rate');
   const golfUsd = international && selected.includes('golf') ? internationalGolfPriceUsd : 0;
   const extrasUsd = internationalAddons.filter(item => selected.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
-  const total = international ? Math.round((pack!.price + extrasUsd + golfUsd) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket);
-  const order: Order = { programTicket: international ? undefined : programTicket as ProgramTicket, handicap, quantity, id: `NYC27-${randomBytes(8).toString('hex').toUpperCase()}`, name: text('name', 120, true), email, phone: text('phone', 30, true), chapter, country, note: text('note', 1000), member, tier, travelMode, addons: selected, total, currency: international ? 'USD' : 'VND', ...(international ? { internationalPackageId: pack!.id } : {}), status: 'pending', createdAt: new Date().toISOString() };
+  const total = international ? Math.round((pack!.price + extrasUsd + golfUsd) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket, earlyImpactor);
+  const order: Order = { earlyImpactor, programTicket: international ? undefined : programTicket as ProgramTicket, handicap, quantity, id: `NYC27-${randomBytes(8).toString('hex').toUpperCase()}`, name: text('name', 120, true), email, phone: text('phone', 30, true), chapter, country, note: text('note', 1000), member, tier, travelMode, addons: selected, total, currency: international ? 'USD' : 'VND', ...(international ? { internationalPackageId: pack!.id } : {}), status: 'pending', createdAt: new Date().toISOString() };
   const amount = international ? Math.round((pack!.price + extrasUsd + golfUsd) * rate) : total;
   // Keep the reference short, ASCII-only, and unique even for identical names.
   const code = order.id.replace('NYC27-', '');

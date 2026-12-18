@@ -37,13 +37,15 @@ export function serviceQuantity(id: string, quantity: number) { return id.starts
 export function comboPrice(tier: Tier, member: MemberType) {
   return (tier === 'priority' ? 1950000 : 2200000) + (member === 'non-member' ? 100000 : 0);
 }
-export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo') {
-  return programPrice(tier, member, ticket) * quantity + addons.filter(a => selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0);
+export const EARLY_IMPACTOR_CREDIT = 699000;
+export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false) {
+  return programPrice(tier, member, ticket) * quantity + addons.filter(a => selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - (earlyImpactor ? EARLY_IMPACTOR_CREDIT : 0);
 }
 export function currentTier(date = new Date()): Tier {
   return date.getTime() < Date.parse('2026-12-21T00:00:00+07:00') ? 'priority' : 'impactor';
 }
 export type Order = {
+  earlyImpactor?: boolean;
   programTicket?: ProgramTicket;
   handicap?: string;
   quantity?: number;

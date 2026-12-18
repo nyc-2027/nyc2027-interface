@@ -3,6 +3,22 @@ import assert from 'node:assert/strict';
 import { buildRegistration } from '../src/lib/registration-server';
 import { calculateTotal, currentTier, programPrice } from '../src/lib/event';
 const details = { name: 'Test Delegate', email: 'delegate@example.com', phone: '0901234567', member: 'member', chapter: 'JCI Hà Nội', travelMode: 'individual', addons: [], total: 1, status: 'confirmed', id: 'forged' };
+
+test('Early Impactor is persisted and deducts 699k once per order with matching QR amount', () => {
+  for (const quantity of [1, 8]) {
+    const input = { ...details, travelMode: 'group', quantity };
+    const normal = buildRegistration(input);
+    const early = buildRegistration({ ...input, earlyImpactor: true, total: 0 });
+    assert.equal(normal.order.earlyImpactor, false);
+    assert.equal(early.order.earlyImpactor, true);
+    assert.equal(early.order.total, normal.order.total - 699000);
+    assert.equal(early.payment.amount, early.order.total);
+    assert.equal(new URL(early.payment.qrUrl).searchParams.get('amount'), String(early.order.total));
+    assert.equal(JSON.parse(JSON.stringify(early.order)).earlyImpactor, true);
+  }
+  assert.throws(() => buildRegistration({ ...details, earlyImpactor: 'true' }));
+  assert.throws(() => buildRegistration({ ...details, currency: 'USD', earlyImpactor: true }));
+});
 test('single-night ticket prices match both tiers and attendee categories', () => {
   assert.equal(programPrice('priority', 'member', 'culture'), 1000000);
   assert.equal(programPrice('priority', 'non-member', 'culture'), 1050000);
