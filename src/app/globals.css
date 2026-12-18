@@ -811,3 +811,10 @@
 @media (max-height: 540px) {
   .site-header .brand.identity.brand-lfi .brand-emblem { width: 44px; height: 48px; padding: 3px; }
 }
+
+.admin-sheets-panel { margin: 20px 0; padding: 24px; border: 1px solid rgba(8,123,255,.2); border-radius: 16px; background: linear-gradient(120deg,rgba(8,123,255,.07),rgba(137,231,255,.08)); }
+.admin-sheets-panel h2 { margin: 0 0 8px; font-size: 20px; }
+.admin-sheets-panel p { margin: 8px 0; }
+.admin-sheets-panel small { opacity: .75; }
+.admin-sheets-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0 12px; }
+@media (max-width: 600px) { .admin-sheets-panel { padding: 18px; } .admin-sheets-actions .button { width: 100%; } }
