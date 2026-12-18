@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { digest, supabase } from '@/lib/registration-server';
+import { after } from 'next/server';
+import { syncSheetsQuietly } from '@/lib/sheets-server';
 export const runtime = 'nodejs';
+export const maxDuration = 120;
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const token = request.headers.get('authorization')?.replace(/^Bearer /, '') || '';
@@ -23,6 +26,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       await supabase(`storage/v1/object/payment-receipts/${receiptPath}`, { method: 'POST', headers: { 'Content-Type': png ? 'image/png' : 'image/jpeg' }, body: bytes });
     }
     await supabase(`rest/v1/registrations?${filter}&status=eq.pending`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'reported', receipt_path: receiptPath, reported_at: new Date().toISOString() }) });
+    after(syncSheetsQuietly);
     return Response.json({ status: 'reported' });
   } catch { return Response.json({ error: 'Could not report payment. Please try again.' }, { status: 503 }); }
 }

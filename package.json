@@ -24,6 +24,7 @@
     "@tsparticles/slim": "^4.6.0",
     "@zxing/browser": "^0.2.1",
     "exceljs": "^4.4.0",
+    "google-auth-library": "^11.4.1",
     "lucide-react": "^0.468.0",
     "motion": "^14.14.0",
     "next": "^16.0.0",
