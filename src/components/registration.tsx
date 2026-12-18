@@ -26,7 +26,7 @@ export default function Registration() {
   const [choices, setChoices] = useState<string[]>([]);
   const selected = servicesForMode(travelMode, choices);
   const [earlyImpactor, setEarlyImpactor] = useState(false);
-  const [programTicket, setProgramTicket] = useState<ProgramTicket>('none');
+  const [programTicket, setProgramTicket] = useState<ProgramTicket>('combo');
   const [tier, setTier] = useState<Tier>('priority');
   const [step, setStep] = useState(0);
   const [booking, setBooking] = useState<Booking | null>(null);
