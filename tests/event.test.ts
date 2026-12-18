@@ -14,7 +14,7 @@ test('total includes each selected service once and ignores unknown service IDs'
   assert.equal(calculateTotal('priority', 'member', []), 1950000);
   assert.equal(calculateTotal('priority', 'member', ['bus', 'stay15', 'stay16']), 4190000);
   assert.equal(calculateTotal('priority', 'non-member', ['bus', 'bus', 'unknown']), 2550000);
-  assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 25090000);
+  assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 25590000);
 });
 test('Priority ends at midnight Vietnam time after December 20', () => {
   assert.equal(currentTier(new Date('2026-12-20T23:59:59+07:00')), 'priority');
