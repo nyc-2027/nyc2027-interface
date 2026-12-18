@@ -33,7 +33,7 @@ export function buildRegistration(input: Record<string, unknown>) {
   const pack = internationalPackages.find(p => p.id === input.internationalPackageId);
   if (international && !pack) throw new Error('Invalid package');
   const programTicket = input.programTicket ?? 'combo';
-  if (!['combo', 'culture', 'gala'].includes(String(programTicket))) throw new Error('Invalid program ticket');
+  if (!['combo', 'culture', 'gala', 'none'].includes(String(programTicket))) throw new Error('Invalid program ticket');
   if (international && input.addons.some(id => id !== 'golf' && !internationalAddons.some(a => a.id === id))) throw new Error('Invalid international add-on');
   const quantity = !international && travelMode === 'group' ? input.quantity ?? 1 : 1;
   if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000) throw new Error('Invalid ticket quantity');

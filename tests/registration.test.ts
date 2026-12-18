@@ -19,6 +19,19 @@ test('Early Impactor is persisted and deducts 699k once per order with matching 
   assert.throws(() => buildRegistration({ ...details, earlyImpactor: 'true' }));
   assert.throws(() => buildRegistration({ ...details, currency: 'USD', earlyImpactor: true }));
 });
+test('guests can skip both program nights and only pay for selected services', () => {
+  const booking = buildRegistration({ ...details, programTicket: 'none', addons: ['bus'] });
+  assert.equal(booking.order.programTicket, 'none');
+  assert.equal(booking.order.total, 500000);
+  assert.equal(booking.payment.amount, 500000);
+  const credited = buildRegistration({ ...details, programTicket: 'none', addons: ['stay15'], earlyImpactor: true });
+  assert.equal(credited.order.total, 121000);
+  assert.equal(credited.order.earlyImpactor, true);
+  const zero = buildRegistration({ ...details, programTicket: 'none', earlyImpactor: true });
+  assert.equal(zero.order.total, 0);
+  assert.equal(zero.payment.amount, 0);
+});
+
 test('single-night ticket prices match both tiers and attendee categories', () => {
   assert.equal(programPrice('priority', 'member', 'culture'), 1000000);
   assert.equal(programPrice('priority', 'non-member', 'culture'), 1050000);
