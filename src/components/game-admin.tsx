@@ -1,4 +1,9 @@
 'use client';
+import GameToastHost, { useGameFeedback } from './game-toast';
+import GameScene from './game-scene';
+import GameSkeleton from './game-skeleton';
+import { useGameTab } from './use-game-tab';
+import { adminGameTabs } from '@/lib/game-tabs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { gameRequest, type GameChallenge, type GameSettings, type GameSubmission } from '@/lib/game-types';
@@ -14,7 +19,9 @@ const iso=(value:FormDataEntryValue|null)=>value?new Date(String(value)+'+07:00'
 const localDate=(value:string|null)=>value?new Date(Date.parse(value)+7*3600000).toISOString().slice(0,16):'';
 export default function GameAdmin() {
   const [state,setState]=useState<AdminState|null>(null);const [error,setError]=useState('');const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);
-  const [tab,setTab]=useState('players');const [search,setSearch]=useState('');const [qrChallenge,setQrChallenge]=useState('');const [qr,setQr]=useState<{token:string;expiresAt:string}|null>(null);
+  const [tab,setTab]=useGameTab(adminGameTabs,'players');const [search,setSearch]=useState('');const [qrChallenge,setQrChallenge]=useState('');const [qr,setQr]=useState<{token:string;expiresAt:null;permanent:true}|null>(null);
+  const [qrLoading,setQrLoading]=useState(false);
+  const hallQrImage=useRef<HTMLDivElement>(null);
   const [playerFilter,setPlayerFilter]=useState('all'); const [reviewFilter,setReviewFilter]=useState('PENDING');
   const [dialog,setDialog]=useState<GameAdminDialogRequest|null>(null); const photoDialog=useRef<HTMLDialogElement>(null);
   const [photo,setPhoto]=useState(''); const [reviewPlayers,setReviewPlayers]=useState<string[]>([]);
@@ -23,18 +30,24 @@ export default function GameAdmin() {
   useEffect(()=>{load().catch(e=>setError(e.message));},[load]);
   useEffect(()=>{const timer=setInterval(()=>{if(!document.hidden)load().catch(()=>{});},15000);return()=>clearInterval(timer);},[load]);
   useEffect(()=>{
-    if(!qrChallenge){setQr(null);return;}
+    setQr(null);setQrLoading(false);if(!qrChallenge)return;setQrLoading(true);
     let active=true;
-    const refresh=()=>gameRequest<{token:string;expiresAt:string}>(api,{action:'event_qr',challenge:qrChallenge}).then(value=>{if(active)setQr(value);}).catch(e=>setError(e.message));
-    void refresh();const timer=setInterval(refresh,30000);return()=>{active=false;clearInterval(timer);};
+    void gameRequest<{token:string;expiresAt:null;permanent:true}>(api,{action:'event_qr',challenge:qrChallenge}).then(value=>{if(active)setQr(value);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setQrLoading(false);});
+    return()=>{active=false;};
   },[qrChallenge]);
+  function downloadHallQr() {
+    const svg=hallQrImage.current?.querySelector('svg');if(!svg)return;
+    const file=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'});
+    const url=URL.createObjectURL(file);const link=document.createElement('a');link.href=url;link.download=`NYC2027-${qrChallenge}-QR.svg`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setMessage('Đã tải QR hội trường để in.');
+  }
   async function act(action:string,data:Record<string,unknown>={}) {
     setBusy(true);setError('');setMessage('');
     try{await gameRequest(api,{action,...data});await load();setMessage('Đã cập nhật.');return true;}catch(e){setError((e as Error).message);return false;}finally{setBusy(false);}
   }
+  useGameFeedback(message,error);
   const players=state?.players.filter(p=>`${p.full_name} ${p.contact} ${p.chapter}`.toLowerCase().includes(search.toLowerCase())&&(playerFilter==='all'||(playerFilter==='waiting'&&!p.checked_in_at&&!p.suspended)||(playerFilter==='checked'&&!!p.checked_in_at&&!p.suspended)||(playerFilter==='suspended'&&p.suspended)))||[];
   const titles:Record<string,[string,string]>={players:['Người chơi & check-in','Tìm đại biểu, xác nhận có mặt và hỗ trợ tài khoản tại sự kiện.'],tasks:['Nhiệm vụ & QR hội trường','Thiết lập thời gian, mở thử thách và trình chiếu QR cho đại biểu.'],reviews:['Duyệt ảnh thử thách','Kiểm tra khoảnh khắc, ghi nhận Legendary và phản hồi cho người chơi.'],quiz:['Ngân hàng câu hỏi','Chuẩn bị nội dung đã được BTC duyệt cho hai thử thách kiến thức.'],settings:['Vận hành & kết quả','Quản lý thể lệ, xử lý ngoại lệ và chốt kết quả trao giải.']};
-  return <main className="impactor-app game-admin">
+  return <main className="impactor-app game-admin"><GameToastHost/>
     <header className="game-header"><a href="/admin"><img src="/images/logo_LFI.png" alt="Leading for Impact" width={42} height={42}/><span>NYC 2027<small>Ban tổ chức</small></span></a><span className="game-admin-header-label">Impactor Challenge</span><a href="/challenge">Xem trang người chơi ↗</a></header>
     <div className="game-shell"><div className="game-workspace">
       <aside className="game-rail">
@@ -47,15 +60,15 @@ export default function GameAdmin() {
         ]}/>
         <div className="game-rail-help"><span>NYC 2027 · Ninh Bình</span><p>15–17.01.2027<br/>Giờ Việt Nam · UTC+7</p><a href="/admin">← Quản trị đăng ký</a></div>
       </aside>
-      <div className="game-content">
+      <GameScene scene={tab}>
         <div className="game-context-bar"><span>Điều hành <span aria-hidden="true">/</span> {titles[tab][0]}</span><span className="game-live-status"><i/>{state?.settings.finalized?'Kết quả đã chốt':state?.settings.paused?'Game tạm dừng':'Cập nhật mỗi 15 giây'}</span></div>
         <div className="game-section-heading"><div><span className="game-kicker">The Impactor Challenge</span><h1>{titles[tab][0]}</h1><p className="game-muted">{titles[tab][1]}</p></div><div className="game-actions"><button className="game-button secondary" disabled={busy} onClick={()=>load().catch(e=>setError(e.message))}>Làm mới</button><a className="game-button" href="/api/admin/game/export">Xuất báo cáo ↗</a></div></div>    {error&&<p className="game-error" role="alert">{error}</p>}{message&&<p className="game-success" role="status">{message}</p>}
-    {!state?<p>Đang tải dữ liệu điều hành… Nếu chưa tải được, vui lòng nhấn Làm mới.</p>:<>
+    {!state?(error?<p className="game-muted">Chưa tải được dữ liệu. Nhấn Làm mới để thử lại.</p>:<GameSkeleton kind="admin"/>):<>
       <div className="game-admin-stats">
   <button onClick={()=>{setTab('players');setPlayerFilter('all');}}><span>Người chơi</span><strong>{state.players.length}</strong><small>Tất cả Passport đã tạo</small></button>
   <button onClick={()=>{setTab('players');setPlayerFilter('checked');}}><span>Đã check-in</span><strong>{state.players.filter(p=>p.checked_in_at&&!p.suspended).length}<small>/ {state.players.length}</small></strong><small>Đủ điều kiện tham gia tại chỗ</small></button>
   <button className="needs-attention" onClick={()=>{setTab('reviews');setReviewFilter('PENDING');}}><span>Ảnh chờ duyệt</span><strong>{state.submissions.filter(s=>s.status==='PENDING').length}</strong><small>Cần BTC kiểm tra</small></button>
-  <button onClick={()=>setTab('tasks')}><span>Nhiệm vụ đã bật</span><strong>{state.challenges.filter(c=>c.status==='ACTIVE').length}<small>/ 12</small></strong><small>Mở theo khung giờ đã đặt</small></button>
+  <button onClick={()=>setTab('tasks')}><span>Nhiệm vụ đã bật</span><strong>{state.challenges.filter(c=>c.status==='ACTIVE').length}<small>/ 12</small></strong><small>Đang hoạt động</small></button>
 </div>
       {tab==='players'&&<>
         <details className="game-rules"><summary>Quét QR để check-in tại sự kiện</summary><GameScanner onScan={async token=>{if(!await act('checkin',{token}))throw new Error('Không check-in được. Kiểm tra mã và thử lại.');}}/></details>
@@ -63,10 +76,11 @@ export default function GameAdmin() {
         <div className="game-table-scroll"><table><thead><tr><th>Người chơi</th><th>Liên hệ</th><th>Chapter</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{players.map(p=><tr key={p.id}><td><div className="game-table-person"><span className="game-avatar">{p.full_name.charAt(0).toUpperCase()}</span><span><strong>{p.full_name}</strong><small title={p.id}>{p.id.slice(0,8)}</small></span></div></td><td>{p.contact}</td><td>{p.chapter}</td><td><span className={`game-status-pill ${p.suspended?'blocked':p.checked_in_at?'complete':'waiting'}`}>{p.suspended?'Đã khóa':p.checked_in_at?'Đã check-in':'Chưa check-in'}</span></td><td><div className="game-actions">{!p.checked_in_at&&<button disabled={busy||p.suspended} onClick={()=>setDialog({title:'Xác nhận check-in',description:`Xác nhận ${p.full_name} đang có mặt tại sự kiện. Người chơi sẽ được mở quyền làm nhiệm vụ tại chỗ.`,confirm:'Xác nhận có mặt',onConfirm:()=>act('checkin',{player:p.id})})}>Check-in</button>}<button disabled={busy} onClick={()=>setDialog({title:p.suspended?'Mở khóa tài khoản':'Khóa tài khoản',description:`${p.full_name}: ${p.suspended?'Cho phép người chơi đăng nhập lại.':'Thu hồi toàn bộ phiên đăng nhập và tạm ngăn quyền chơi.'}`,confirm:p.suspended?'Mở khóa':'Khóa & thu hồi phiên',danger:!p.suspended,onConfirm:()=>act('suspend',{player:p.id,suspended:!p.suspended})})}>{p.suspended?'Mở khóa':'Khóa phiên'}</button><button disabled={busy} onClick={()=>setDialog({title:'Cấp lại mật khẩu',description:`Dành cho ${p.full_name}. BTC cần kiểm tra người yêu cầu và giao mật khẩu mới trực tiếp; các phiên hiện tại sẽ bị thu hồi.`,confirm:'Đặt mật khẩu mới',fields:[{name:'reason',label:'Lý do hỗ trợ',type:'textarea',minLength:5},{name:'password',label:'Mật khẩu mới · tối thiểu 8 ký tự',type:'password',minLength:8}],onConfirm:data=>act('reset_password',{player:p.id,password:data.get('password'),reason:data.get('reason')})})}>Cấp lại mật khẩu</button></div></td></tr>)}{!players.length&&<tr><td colSpan={5}><div className="game-empty"><strong>Chưa có người chơi phù hợp</strong><p>Thử đổi từ khóa hoặc trạng thái để xem danh sách.</p></div></td></tr>}</tbody></table></div>
       </>}
       {tab==='tasks'&&<>
-        <label>QR hội trường (tự làm mới mỗi 30 giây)<select value={qrChallenge} onChange={e=>setQrChallenge(e.target.value)}><option value="">Không trình chiếu</option>{state.challenges.filter(c=>c.kind==='event').map(c=><option key={c.id} value={c.id}>{c.id} · {c.name}</option>)}</select></label>
-        {qr&&<section className="game-event-projection"><h2>{state.challenges.find(c=>c.id===qrChallenge)?.name}</h2><div className="game-qr"><QRCodeSVG value={`${window.location.origin}/challenge?scan=${qr.token}`} size={300} marginSize={4}/></div><p>Mã có hạn 60 giây · Hết hạn {new Date(qr.expiresAt).toLocaleTimeString()}</p></section>}
+        <label>QR hội trường<select value={qrChallenge} onChange={e=>setQrChallenge(e.target.value)}><option value="">Chọn nhiệm vụ</option>{state.challenges.filter(c=>c.kind==='event').map(c=><option key={c.id} value={c.id}>{c.id} · {c.name}</option>)}</select></label>
+        {qrLoading&&<GameSkeleton kind="qr"/>}
+        {qr&&<section className="game-event-projection"><h2>{qrChallenge} · {state.challenges.find(c=>c.id===qrChallenge)?.name}</h2><div className="game-qr" ref={hallQrImage}><QRCodeSVG value={`${window.location.origin}/challenge?scan=${qr.token}`} size={300} marginSize={4}/></div><button className="game-button" type="button" onClick={downloadHallQr}>Tải QR để in</button></section>}
         <p className="game-notice">Giờ nhập bên dưới là giờ Việt Nam (UTC+7). QR hội trường bắt buộc có giờ mở, đóng, giờ bắt đầu. Quiz chỉ mở khi có ít nhất 5 câu đã duyệt. Lịch website: Lễ nhậm chức và Gala ngày 16/01; kiểm tra với BTC trước khi mở Legendary.</p>
-        <div className="game-admin-challenges">{state.challenges.map(ch=><details key={ch.id} className="game-rules"><summary><span className="game-challenge-code">{ch.id}</span><span className="game-challenge-summary"><strong>{ch.name}</strong><small>{ch.open_at?new Date(ch.open_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa đặt thời gian'} · {ch.max_points} XP</small></span><span className={`game-status-pill ${ch.status==='ACTIVE'?'complete':ch.status==='PAUSED'?'waiting':'neutral'}`}>{({ACTIVE:'Đã kích hoạt',LOCKED:'Đang khóa',DRAFT:'Bản nháp',PAUSED:'Tạm dừng',CLOSED:'Đã đóng'} as Record<string,string>)[ch.status]}</span><span className="game-expand-marker" aria-hidden="true">+</span></summary><form key={`${ch.id}-${ch.status}-${ch.open_at}-${ch.close_at}-${ch.event_start}`} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void act('challenge',{challenge:ch.id,name:data.get('name'),description:data.get('description'),description_en:data.get('description_en'),status:data.get('status'),open_at:iso(data.get('open_at')),close_at:iso(data.get('close_at')),event_start:iso(data.get('event_start'))});}}><label>Tên<input name="name" defaultValue={ch.name} required maxLength={150}/></label><label>Mô tả<textarea name="description" defaultValue={ch.description} rows={4} maxLength={4000}/></label><label>Mô tả tiếng Anh<textarea name="description_en" defaultValue={ch.description_en} rows={4} maxLength={4000}/></label><div className="game-form-columns"><label>Trạng thái<select name="status" defaultValue={ch.status}>{['DRAFT','LOCKED','ACTIVE','PAUSED','CLOSED'].map(s=><option key={s}>{s}</option>)}</select></label><label>Mở lúc<input type="datetime-local" name="open_at" defaultValue={localDate(ch.open_at)}/></label><label>Đóng lúc<input type="datetime-local" name="close_at" defaultValue={localDate(ch.close_at)}/></label>{ch.kind==='event'&&<label>Giờ bắt đầu chương trình<input type="datetime-local" name="event_start" defaultValue={localDate(ch.event_start)}/></label>}</div><button className="game-button" disabled={busy||state.settings.finalized}>Lưu nhiệm vụ</button></form></details>)}</div>
+        <div className="game-admin-challenges">{state.challenges.map(ch=><details key={ch.id} className="game-rules"><summary><span className="game-challenge-code">{ch.id}</span><span className="game-challenge-summary"><strong>{ch.name}</strong><small>{ch.open_at?new Date(ch.open_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa đặt thời gian'} · {ch.max_points} XP</small></span><span className={`game-status-pill ${ch.status==='ACTIVE'?'complete':ch.status==='PAUSED'?'waiting':'neutral'}`}>{({ACTIVE:'Đã kích hoạt',LOCKED:'Đang khóa',DRAFT:'Bản nháp',PAUSED:'Tạm dừng',CLOSED:'Đã đóng'} as Record<string,string>)[ch.status]}</span><span className="game-expand-marker" aria-hidden="true">+</span></summary><form key={`${ch.id}-${ch.status}-${ch.open_at}-${ch.close_at}-${ch.event_start}`} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void act('challenge',{challenge:ch.id,name:data.get('name'),description:data.get('description'),description_en:data.get('description_en'),status:data.get('status'),open_at:iso(data.get('open_at')),close_at:iso(data.get('close_at')),event_start:iso(data.get('event_start'))});}}><label>Tên<input name="name" defaultValue={ch.name} required maxLength={150}/></label><label>Mô tả<textarea name="description" defaultValue={ch.description} rows={4} maxLength={4000}/></label><label>Mô tả tiếng Anh<textarea name="description_en" defaultValue={ch.description_en} rows={4} maxLength={4000}/></label><div className="game-form-columns"><label>Trạng thái<select name="status" defaultValue={ch.status}>{['DRAFT','LOCKED','ACTIVE','PAUSED','CLOSED'].map(s=><option key={s}>{s}</option>)}</select></label><label>Mở lúc (tùy chọn)<input type="datetime-local" name="open_at" defaultValue={localDate(ch.open_at)}/></label><label>Đóng lúc (tùy chọn)<input type="datetime-local" name="close_at" defaultValue={localDate(ch.close_at)}/></label>{ch.kind==='event'&&<label>Giờ bắt đầu (để trống = đủ điểm)<input type="datetime-local" name="event_start" defaultValue={localDate(ch.event_start)}/></label>}</div><button className="game-button" disabled={busy||state.settings.finalized}>Lưu nhiệm vụ</button></form></details>)}</div>
       </>}
       {tab==='reviews'&&<>
         <p className="game-muted">Một ảnh nhóm có thể được xác nhận cho nhiều người tại trạm. Chọn đúng đại biểu và đúng mã nhiệm vụ; mỗi người chỉ nhận điểm một lần. C01 tự cộng điểm hình thức, vẫn có thể bị BTC từ chối khi rà soát.</p>
@@ -83,5 +97,5 @@ export default function GameAdmin() {
         <h2>Lịch sử điều hành gần nhất</h2><ol className="game-history">{state.audit.map(a=><li key={a.id}><span>{a.actor}<small>{new Date(a.created_at).toLocaleString('vi-VN')}</small></span><p>{a.action}<small>{JSON.stringify(a.data)}</small></p></li>)}</ol>
       </>}
     </>}
-      </div></div></div>{dialog&&<GameAdminDialog request={dialog} onClose={()=>setDialog(null)}/>}</main>;
+      </GameScene></div></div>{dialog&&<GameAdminDialog request={dialog} onClose={()=>setDialog(null)}/>}</main>;
 }

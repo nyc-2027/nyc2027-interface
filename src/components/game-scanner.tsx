@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { IScannerControls } from '@zxing/browser';
 import { readGameToken } from '@/lib/game-types';
+import { useGameFeedback } from './game-toast';
 export default function GameScanner({ onScan, en = false }: { onScan: (token: string) => Promise<void>; en?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const controls = useRef<IScannerControls|null>(null);
@@ -10,6 +11,7 @@ export default function GameScanner({ onScan, en = false }: { onScan: (token: st
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  useGameFeedback('',error);
   useEffect(() => () => { generation.current++; controls.current?.stop(); }, []);
   async function scan(text: string) {
     const token = readGameToken(text);

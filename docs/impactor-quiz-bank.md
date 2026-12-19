@@ -42,4 +42,4 @@ Lưu ý: câu năm 1915 hỏi **khởi nguồn phong trào**, tránh nhầm vớ
 | A02-09 | Trải nghiệm sông nước Tràng An | Đi thuyền có người chèo | [Vietnam Tourism — boat tours](https://vietnam.travel/things-to-do/guide-boat-tours-ninh-binh/) |
 | A02-10 | Ba hang của Tam Cốc | Cả, Hai, Ba | Du lịch Ninh Bình |
 
-Nguồn được kiểm tra ngày 17/12/2026. Tránh câu hỏi về giá vé, địa giới hành chính hoặc giờ mở cửa có thể thay đổi. Nội dung đầy đủ và bốn lựa chọn nằm trong migration V7; bảng này giúp BTC rà soát nhanh đáp án.
+Nguồn được kiểm tra ngày 17/12/2026 và đối chiếu lại ngày 19/12/2026 trên JCI, UNESCO, Vietnam Tourism và Trung tâm Thông tin Xúc tiến Du lịch/Sở Du lịch Ninh Bình. A01-10 dùng thông điệp chương trình chính thức do BTC cung cấp. Tránh câu hỏi về giá vé, địa giới hành chính hoặc giờ mở cửa có thể thay đổi. Nội dung đầy đủ và bốn lựa chọn nằm trong migration V7; bảng này giúp BTC rà soát nhanh đáp án. Số lượng seed là 10 câu/chủ đề, tổng 20 câu song ngữ; số lượng thực tế trên DB có thể khác nếu BTC thêm câu hoặc V7 bỏ qua quiz đã có lượt thi.

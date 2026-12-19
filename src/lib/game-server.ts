@@ -3,7 +3,9 @@ export async function gameRun(actor: string | null, action: string, data: Record
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error('GAME_NOT_CONFIGURED');
-  const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/game_run`, { method: 'POST', cache: 'no-store', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_actor: actor, p_action: action, p_data: data, p_admin: admin }) });
+  const batchQuiz = action === 'quiz_finish' && data.answers !== undefined && admin === null;
+  const scan = action === 'scan' && admin === null;
+  const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/${scan ? 'game_scan' : batchQuiz ? 'game_submit_quiz' : 'game_run'}`, { method: 'POST', cache: 'no-store', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(batchQuiz || scan ? { p_actor: actor, p_data: data } : { p_actor: actor, p_action: action, p_data: data, p_admin: admin }) });
   const result = await response.json();
   if (!response.ok) throw new Error(result.message || 'GAME_UNAVAILABLE');
   return result;
@@ -17,6 +19,7 @@ const errors: Record<string, string> = {
   ALREADY_COMPLETED: 'Bạn đã gửi nhiệm vụ này / Already submitted.',
   QUIZ_EXPIRED: 'Đã hết giờ. Nộp bài để xem kết quả / Time is up. Submit your saved answers.',
   QUIZ_NEEDS_FIVE: 'BTC cần duyệt ít nhất 5 câu hỏi / At least five approved questions are required.',
+  INVALID_ANSWER: 'Đáp án không hợp lệ. Mở lại quiz và thử nộp trước khi hết giờ / Invalid answers. Resume the quiz and submit before time runs out.',
   EVENT_NEEDS_TIME: 'Cần cấu hình giờ mở, đóng và giờ bắt đầu.', PENDING_WORK: 'Còn ảnh chờ duyệt hoặc bài quiz chưa chấm.',
   QUIZ_ALREADY_STARTED: 'Đã có người bắt đầu quiz, không thể thay ngân hàng câu hỏi.', UNAUTHORIZED: 'Phiên hết hạn hoặc tài khoản bị khóa / Session expired or account suspended.',
 };
