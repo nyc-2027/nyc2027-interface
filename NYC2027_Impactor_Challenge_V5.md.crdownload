@@ -1,0 +1,261 @@
+**NYC 2027 / PRODUCT REQUIREMENTS**
+
+# THE IMPACTOR CHALLENGE
+
+**TÀI LIỆU ĐẶC TẢ YÊU CẦU PHÁT TRIỂN HỆ THỐNG**
+
+V5.0 • Bản đề xuất triển khai dành cho BTC và đội lập trình
+
+**LEADING FOR IMPACT**
+
+15–17/01/2027 | Wyndham Grand Vedana, Ninh Bình
+
+Hosted by JCI Thang Long | https://nyc2027.jci.vn/
+
+| Vốn điểm | Thử thách thường | Legendary |
+| --- | --- | --- |
+| 300 XP • 30% | 500 XP • 50% | 200 XP • 20% |
+
+12 thử thách • 6 nhóm IMPACT • 1.000 XP tối đa
+
+Chỉ đại biểu được BTC xác nhận, xác thực tài khoản và check-in thực tế mới được chơi tại sự kiện.
+
+## 1. Tổng quan dự án
+
+Gamification thúc đẩy đăng ký, thanh toán sớm, kết nối xuyên Chapter, tham gia đúng giờ, hiểu biết JCI và định hướng 2027, chia sẻ trải nghiệm và tạo cao trào Gala Night. Mỗi đại biểu có Impactor Passport ghi vốn điểm, nhiệm vụ, kết nối và thứ hạng. Nguyên tắc: EASY TO PLAY, HARD TO MASTER, EASY TO VERIFY, SECURE BY DESIGN, PROGRAM-DRIVEN.
+
+## 2. Cấu trúc trò chơi
+
+Giai đoạn 1: Build Your Impact Capital trước sự kiện. Giai đoạn 2: Multiply Your Impact từ sáng 16/01. Giai đoạn 3: Become a Legend gần cuối ngày 17/01. Giai đoạn 4: Celebrate Your Impact, vinh danh Gala Night 17/01. Tổng điểm tối đa 1.000 XP = 300 vốn + 500 thường + 200 Legendary.
+
+## 3. Registration Whitelist
+
+Link giới thiệu công khai, nhưng không có Sign Up công khai. Khách chỉ xem giới thiệu, thể lệ và bảng Chapter công khai. Đại biểu hợp lệ mới có Passport, nhiệm vụ, QR, quiz, upload. Admin quản lý dữ liệu và điểm theo quyền. Nguồn dữ liệu là hệ thống đăng ký BTC, ưu tiên API; dự phòng import Excel/CSV có kiểm tra lỗi, trùng, chuẩn hóa điện thoại, cập nhật bản ghi và lưu lịch sử. Không xóa lịch sử điểm khi import.
+
+| Trường dữ liệu | Ý nghĩa |
+| --- | --- |
+| registration_id, full_name | Mã duy nhất, họ tên |
+| phone, email, chapter_id | Ít nhất một liên hệ xác minh; Chapter chính thức |
+| registered_at, paid_at | Thời điểm đăng ký, thanh toán |
+| payment_status, registration_status, game_eligible | Trạng thái và quyền tham gia |
+| checked_in_at, activated_at | Thời điểm check-in và kích hoạt |
+
+## 4. Đăng nhập và xác thực
+
+Nhập điện thoại hoặc email đã đăng ký và chọn Chapter. Backend đối chiếu danh sách, trạng thái đăng ký, thanh toán hoặc miễn phí được duyệt, game_eligible và Chapter. Nếu hợp lệ, gửi OTP hoặc liên kết đăng nhập một lần. OTP đề xuất 6 số, hạn 5 phút, gửi lại sau 60 giây, tối đa 5 lần sai, không tái sử dụng. Thiết bị mới xác thực lại; Admin có thể thu hồi phiên. Giới hạn tần suất theo tài khoản, thiết bị và IP, tránh khóa nhầm Wi-Fi chung. Thông báo lỗi chung trước xác thực để tránh dò danh sách. Trùng số điện thoại nhiều đại biểu: BTC xử lý bằng thông tin riêng. Sai Chapter, hủy, hoàn tiền hoặc chưa đủ điều kiện: không cấp quyền; đổi Chapter do Admin cập nhật có lịch sử.
+
+## 5. Event Check-in Gate
+
+Gate 01: đại biểu hợp lệ, đã xác thực được nhận vốn và xem Passport. Gate 02: Staff quét QR cá nhân hoặc đồng bộ check-in chính thức, ghi mã đại biểu, thời gian và nhân sự. Chỉ khi đã check-in thực tế mới chơi nhiệm vụ tại NYC. Backend kiểm tra phiên, quyền, check-in, khung giờ và giới hạn lượt trên mọi API. Người không đến không được nhận giải cá nhân. Trạng thái: REGISTERED, ELIGIBLE, ACTIVATED, CHECKED_IN, SUSPENDED, REVOKED. Không chỉ khóa nút Frontend.
+
+## 6. Impact Capital – 300 XP
+
+CAP01 Early Impactor: 100 XP tối đa. CAP02 Chapter Early Leaders: 75 XP. CAP03 Chapter Power: 75 XP. CAP04 Passport Activation: 50 XP. Tính từ dữ liệu thanh toán thật, kể cả trước công bố game. Chốt đề xuất 23:59 ngày 14/01/2027; trước đó điểm Chapter là tạm tính. Sau chốt lưu snapshot, không tự đổi. Đại biểu bổ sung vẫn chơi tại sự kiện nhưng không nhận vốn hồi tố trừ sửa lỗi có audit log.
+
+| Thứ tự thanh toán cá nhân | XP |
+| --- | --- |
+| 1–50 | 100 |
+| 51–100 | 80 |
+| 101–200 | 60 |
+| 201–300 | 40 |
+| 301 trở đi | 20 |
+
+Đồng thời điểm thanh toán: dùng mã đăng ký làm tiêu chí phụ. Chapter Early Leaders xếp theo thời điểm đạt 10 đại biểu đã thanh toán (mốc cấu hình được). Chapter Power xếp theo số đại biểu đã thanh toán, đồng số lượng ưu tiên đạt mốc sớm hơn. Cả hai bảng thưởng mỗi đại biểu hợp lệ theo thứ hạng:
+
+| Top | 1 | 2 | 3 | 4 | 5 | Khác |
+| --- | --- | --- | --- | --- | --- | --- |
+| XP | 75 | 60 | 45 | 30 | 15 | 0 |
+
+Kích hoạt Passport trước hạn: 50 XP một lần. Ví dụ: 100 + 75 + 60 + 50 = 285 XP vốn; tối đa cả game 985 XP.
+
+## 7. Sáu nhóm IMPACT
+
+| Nhóm | Ý nghĩa | XP | Tỷ trọng |
+| --- | --- | --- | --- |
+| I – Initiative | Chủ động, trách nhiệm | 60 | 6% |
+| M – Meet | Gặp gỡ, kết nối | 150 | 15% |
+| P – Participation | Tích cực tham gia | 60 | 6% |
+| A – Awareness | Kiến thức, nhận thức | 100 | 10% |
+| C – Creativity | Sáng tạo, khoảnh khắc | 130 | 13% |
+| T – Together | Đồng hành, hợp tác | 200 | 20% |
+
+Concept riêng NYC 2027, không phải bộ thuật ngữ chính thức JCI World.
+
+## 8. Đặc tả 12 thử thách
+
+### I01 – EARLY BIRD | 30 XP | QR_EVENT
+
+Quét QR hội trường sáng 16/01. Trước giờ bắt đầu ít nhất 15 phút: 30 XP; từ 5 đến dưới 15 phút: 25; dưới 5 phút nhưng chưa bắt đầu: 20; từ giờ bắt đầu: 0. Thời gian máy chủ, một lần.
+
+### I02 – READY TO LEAD | 30 XP | QR_EVENT
+
+Check-in trước Lễ nhậm chức JCI Vietnam ngày 17/01. Cùng công thức I01, dùng chung QR Event Engine.
+
+### M01 – FIND YOUR MATE | 75 XP | QR_MEMBER
+
+Kết nối 3 người khác Chapter, mỗi người 25 XP. Gợi ý LP Mate, VP Mate, Training Mate, Project Mate, Business Mate, MarCom Mate. Quét QR tự nguyện, ghi nhận cho cả hai. Không tính bản thân, cùng Chapter, trùng người hoặc chưa check-in. QR không chứng minh chất lượng trò chuyện.
+
+### M02 – CHAPTER COLLECTOR | 75 XP | QR_MEMBER
+
+Kết nối 5 Chapter khác nhau ngoài Chapter mình, 15 XP mỗi Chapter. Dùng chung dữ liệu M01; một lượt quét có thể đóng góp cho cả hai nhiệm vụ. Hiển thị bộ sưu tập tên/logo Chapter.
+
+### P01 – BACK ON TIME | 30 XP | QR_EVENT
+
+Quét QR khi trở lại hội trường đúng giờ sau một giờ nghỉ được BTC chọn. Đúng giờ 30 XP, muộn 0. Có thể là Flash Challenge.
+
+### P02 – NYC MOOD CHECK | 30 XP | FORM
+
+Chọn cảm xúc (10 XP), viết chia sẻ ít nhất 20 ký tự (20 XP). Không AI chấm cảm xúc, không bắt buộc tích cực.
+
+### A01 – JCI IN 60 SECONDS | 50 XP | QUIZ_SPEED
+
+5 câu trong 60 giây, mỗi câu đúng 8 XP. Đúng cả 5: thưởng 10 XP nếu tối đa 20 giây, 6 XP nếu trên 20–40 giây, 3 XP nếu trên 40–60 giây. Một lượt thi; thời gian máy chủ; đảo câu/đáp án; lưu đáp án trong lúc thi; hết giờ chấm phần đã lưu; tải lại không reset; chỉ công bố đáp án sau khi đóng. Nguồn: JCI World, Local Action Guide, POA 2027 và tài liệu chính thức JCI Vietnam, cần BTC kiểm chứng.
+
+### A02 – HERITAGE MYSTERY | 50 XP | QUIZ_SPEED
+
+5 câu về Ninh Bình, có thể nhận diện Tràng An, Hoa Lư, Tam Cốc hoặc nội dung The Impactor’s Heritage. Cùng Quiz Engine và điểm A01. Không yêu cầu rời địa điểm tổ chức.
+
+### C01 – CAPTURE YOUR IMPACT | 50 XP | MEDIA_UPLOAD
+
+Selfie/wefie tại NYC: ảnh đúng định dạng 20 XP, caption từ 30 ký tự 15 XP, đủ hashtag 15 XP. #NYC2027 #JCIVietnam #LeadingForImpact #ImpactorChallenge. Có nút sao chép caption; đăng mạng xã hội tự nguyện, không tính like/share, không cần Facebook API. BTC kiểm tra ngẫu nhiên.
+
+### T01 – OUR NEXT IMPACT | 80 XP | FORM
+
+Chọn lĩnh vực hợp tác 2027 (30 XP), ý tưởng từ 30 ký tự (50 XP). Lĩnh vực: đào tạo, lãnh đạo, cộng đồng, SDGs, kinh doanh, truyền thông, phát triển Chapter, quốc tế. Không cần đối tác xác nhận. Chỉ chia sẻ thông tin nếu đồng ý.
+
+### C02 – CAPTURE THE LEGACY | 80 XP | MEDIA_REVIEW
+
+Legendary 01: selfie/wefie cùng Presidential Chain do BTC chỉ định, đúng khu vực và thời gian. Không tự ý đeo/cầm Chain. Upload chuyển Pending, BTC duyệt hoặc Staff xác nhận tại Photo Station; cộng 80 XP một lần.
+
+### T02 – THE FINAL CONNECTION | 120 XP | MEDIA_REVIEW
+
+Final Legendary: selfie/wefie cùng NPE (National President-Elect) JCI Vietnam 2027. Mở thủ công, ẩn nội dung trước mở, chỉ hiện Mystery Challenge. Cho phép wefie nhiều đại biểu; mỗi người một lần; không thưởng tốc độ tiếp cận. BTC bố trí thời gian, không ảnh hưởng nghi thức. Điều chỉnh chức danh nếu đã nhậm chức. Duyệt ảnh hoặc Staff xác nhận: 120 XP.
+
+Hai Legendary dùng chung mã nhiệm vụ giữa Photo Review và Staff Verification để tránh cộng hai lần. Không bắt buộc AI nhận diện. Ảnh nhóm có thể được duyệt cho nhiều đại biểu hợp lệ; không coi ảnh giống nhau là gian lận mặc định.
+
+## 9. Master Challenge Configuration
+
+| ID / Challenge | Loại | XP | % |
+| --- | --- | --- | --- |
+| I01 – EARLY BIRD | QR_EVENT | 30 | 3.0% |
+| I02 – READY TO LEAD | QR_EVENT | 30 | 3.0% |
+| M01 – FIND YOUR MATE | QR_MEMBER | 75 | 7.5% |
+| M02 – CHAPTER COLLECTOR | QR_MEMBER | 75 | 7.5% |
+| P01 – BACK ON TIME | QR_EVENT | 30 | 3.0% |
+| P02 – NYC MOOD CHECK | FORM | 30 | 3.0% |
+| A01 – JCI IN 60 SECONDS | QUIZ_SPEED | 50 | 5.0% |
+| A02 – HERITAGE MYSTERY | QUIZ_SPEED | 50 | 5.0% |
+| C01 – CAPTURE YOUR IMPACT | MEDIA_UPLOAD | 50 | 5.0% |
+| T01 – OUR NEXT IMPACT | FORM | 80 | 8.0% |
+| C02 – CAPTURE THE LEGACY | MEDIA_REVIEW | 80 | 8.0% |
+| T02 – THE FINAL CONNECTION | MEDIA_REVIEW | 120 | 12.0% |
+| CAP – Impact Capital | CAPITAL | 300 | 30% |
+| Tổng |  | 1000 | 100% |
+
+## 10. Challenge Engine
+
+Dùng 6 engine chung: QR_EVENT, QR_MEMBER, FORM, QUIZ_SPEED, MEDIA_UPLOAD, MEDIA_REVIEW. Cấu hình: challenge_id, name, description, category, type, difficulty, max_points, scoring_config, unlock_mode, open_at, close_at, requires_verified_delegate, requires_event_checkin, requires_review, hide_details_until_unlock, speed_bonus_enabled, max_completions, status. T02: MANUAL, LEGENDARY, 120 XP, 1 lượt, không speed bonus, ẩn nội dung. Trạng thái nhiệm vụ: DRAFT, LOCKED, ACTIVE, PAUSED, CLOSED. Cá nhân: NOT_STARTED, IN_PROGRESS, PENDING, COMPLETED, REJECTED, EXPIRED. Admin mở tự động/thủ công, tạm dừng, gia hạn, đóng không cần deploy lại.
+
+## 11. Timeline
+
+Múi giờ Asia/Ho_Chi_Minh. Trước NYC: mở Passport và vốn. 14/01 chốt vốn. 15/01 Welcome Day, check-in, hướng dẫn. Sáng 16/01 Early Bird; sau khai mạc Find Your Mate; coffee break Chapter Collector; sau định hướng JCI in 60 Seconds; sau giải lao Back on Time; chiều Heritage Mystery; cuối ngày Mood Check; từ 16/01 Capture Your Impact. Ngày 17/01 Ready to Lead trước lễ, Our Next Impact, Capture the Legacy và The Final Connection theo khung BTC. Đóng nhận nhiệm vụ trước Gala 60–90 phút, duyệt và chốt, trao giải Gala Night 17/01. Giờ cụ thể chờ agenda.
+
+## 12. UI/UX Requirements
+
+Mobile first. Public Landing: giới thiệu, 1.000 XP, 6 nhóm, bảng Chapter, CTA đăng ký/kích hoạt. Passport: hồ sơ, Verified Delegate, Event Checked-in, tổng điểm, vốn/thường/Legendary, rank, QR, nhiệm vụ. Challenge Center: lọc tất cả/đang mở/đã xong/khóa; hiển thị điểm, thời gian, tiến độ, trạng thái. Nếu chưa check-in hướng dẫn tới BTC. Màn hình P0: Landing, Login/OTP, Passport, Capital Details, Chapter Leaderboard, Challenge Center, My QR, Scanner, Chapter Collection, Quiz, Form, Media Upload, Legendary, Individual Leaderboard, Point History. P1: Notifications, My Connections, Final Achievement.
+
+## 13. QR Code Engine
+
+Delegate QR định danh bằng token không chứa email/điện thoại; Event QR có khung giờ và ưu tiên luân phiên; Staff Verification xác nhận tại Photo Station. Backend kiểm tra quyền, thời hạn, trạng thái nhiệm vụ, cặp kết nối duy nhất. QR có thể bị chia sẻ từ xa; kết hợp check-in, mã ngắn hạn, giới hạn tần suất và rà soát bất thường. Không coi QR là bằng chứng tuyệt đối về vị trí. Không cần GPS hoặc nhận diện khuôn mặt.
+
+## 14. Leaderboard
+
+Trước sự kiện: Chapter Early Leaders, Chapter Power, Individual Impact Capital. Bảng cá nhân chỉ cho đại biểu xác thực, tên hiển thị theo quyền riêng tư. Tại sự kiện: Individual Ranking, Super Connector, Fast Thinker. Chỉ tính điểm đã xác nhận. Đồng điểm: ưu tiên điểm tại sự kiện, điểm Meet, số câu quiz đúng, tổng thời gian quiz ngắn hơn, sau đó đồng hạng hoặc quy tắc đã công bố. Trạng thái LIVE, REVIEWING, FINALIZED; mở lại kết quả phải có quyền và audit log.
+
+## 15. Giải thưởng
+
+THE ULTIMATE IMPACTOR: tổng điểm cao nhất. THE SUPER CONNECTOR: thành tích kết nối. THE FAST THINKER: quiz chính xác và nhanh. Đề xuất danh hiệu tập thể Chapter Early Leaders và Chapter Power. Cá nhân phải đủ điều kiện, check-in thực tế, không vi phạm, được BTC xác nhận. Cần công bố tiêu chí chi tiết giải phụ trước khi chơi.
+
+## 16. Admin Dashboard
+
+Tổng quan đăng ký, thanh toán, kích hoạt, check-in, kết nối, ảnh chờ duyệt. Quản lý đại biểu, import, trạng thái, thu hồi phiên, lịch sử điểm. Quản lý nhiệm vụ, ngân hàng câu hỏi, khung giờ, điểm; thay đổi điểm khi đang chơi cần cảnh báo và tính lại có kiểm soát. Duyệt ảnh từng người hoặc theo lô, phóng to, lý do từ chối, gửi lại trước hạn. Role: Super Admin (toàn quyền), Registration Admin (danh sách/thanh toán), Check-in Staff (check-in), Game Master (mở đóng), Photo Reviewer (duyệt nhiệm vụ được giao), Report Viewer (báo cáo). Admin ưu tiên MFA; Staff không được sửa điểm tùy ý.
+
+## 17. Database Schema
+
+Bảng đề xuất: chapters, delegates, registrations, payments, auth_sessions, otp_requests, event_checkins, capital_snapshots, challenges, delegate_challenges, member_connections, qr_tokens, quiz_questions, quiz_attempts, quiz_answers, form_submissions, media_submissions, point_transactions, leaderboard_snapshots, admin_users, audit_logs. delegates gồm id, registration_id, full_name, display_name, phone, email, chapter_id, registration_status, payment_status, game_eligible, activated_at, event_checked_in_at, account_status, created_at, updated_at. point_transactions gồm id, delegate_id, challenge_id, source_type, source_id, points_delta, reason, idempotency_key, created_by, created_at. Lưu giao dịch cộng/trừ, không ghi đè tổng hoặc xóa lịch sử; thu hồi bằng giao dịch âm. Ví dụ 100+75+60+50+30+25+15 = 355 XP.
+
+## 18. API Requirements
+
+Endpoint đề xuất bên dưới. Mọi API nhiệm vụ xác thực phía máy chủ; lấy danh tính từ session, không tin điểm, thời gian, trạng thái thanh toán hoặc mã đại biểu do client tự khai. API công khai không trả email, số điện thoại, thanh toán hoặc đáp án.
+
+| Method | Endpoint |
+| --- | --- |
+| POST | /auth/request-otp; /auth/verify-otp; /auth/logout |
+| GET | /me; /me/passport; /me/capital; /me/points; /me/qr; /me/connections |
+| GET | /challenges; /challenges/:id |
+| POST | /scan/event; /scan/member |
+| POST | /quiz/:id/start; /quiz/:id/answer; /quiz/:id/submit |
+| POST | /challenges/:id/submit; /media/upload |
+| GET | /leaderboard/chapter; /leaderboard/individual |
+| POST | /admin/delegates/import; /staff/event-checkin |
+| PATCH | /admin/challenges/:id |
+| POST | /admin/submissions/:id/review; /staff/challenge-verification |
+| POST | /admin/capital/finalize; /admin/leaderboard/finalize |
+| GET | /admin/reports/export |
+
+## 19. Bảo mật và chống gian lận
+
+Whitelist, OTP, Event Check-in Gate, không Sign Up công khai; đối chiếu Chapter, kiểm tra quyền từng API, thời gian máy chủ, QR hết hạn, giới hạn lượt quiz, đáp án Backend. Unique constraint theo đại biểu/nhiệm vụ và cặp kết nối; giao dịch điểm nhất quán, idempotency khi retry hoặc yêu cầu đồng thời. Cảnh báo kết nối tăng bất thường, nhiều lỗi xác thực, nhiều thiết bị, ảnh trùng không phù hợp, điểm không khớp, tài khoản thu hồi vẫn gửi yêu cầu. Cảnh báo không tự kết luận gian lận. HTTPS, OTP không lưu đọc trực tiếp, session thu hồi được, ảnh lưu riêng tư, kiểm tra file/dung lượng và bỏ metadata vị trí không cần thiết. Không công khai liên hệ; BTC quy định thời hạn lưu, mục đích và đồng ý sử dụng ảnh truyền thông.
+
+## 20. Hiệu năng và vận hành
+
+Android/iOS, Chrome/Safari; hướng dẫn mở trình duyệt ngoài nếu Zalo/Facebook không cấp camera. Kiểm thử đề xuất 500 người đồng thời, cao điểm 1.000; không phải dự báo đại biểu. Mục tiêu Passport 2–3 giây, QR 1–2 giây, điểm trong 5 giây, leaderboard 10–30 giây; upload có tiến trình. Mất mạng không báo thành công khi chưa có xác nhận. Form/ảnh có thể lưu nháp; quiz theo thời gian máy chủ, BTC cấp lại lượt khi lỗi hệ thống. Game Master có thể tạm dừng/gia hạn toàn bộ khi sự cố diện rộng.
+
+## 21. Báo cáo
+
+Xuất Excel/CSV: Registration, Chapter, Activation, Attendance, Capital, Challenge, Connection, Quiz, Mood, Media, Collaboration, Final Ranking. Chỉ số Impact Report: tỷ lệ kích hoạt, kết nối xuyên Chapter, đúng giờ, ý tưởng hợp tác, số ảnh, tỷ lệ hoàn thành. Không coi dữ liệu demo là KPI thực tế.
+
+## 22. Giai đoạn phát triển
+
+Sprint 01: khảo sát đăng ký, API/import, whitelist, OTP, Capital Engine, Chapter Leaderboard, Passport. Sprint 02: check-in, QR, Meet, Quiz, Form, Media, Scheduler, Point Transaction. Sprint 03: Legendary, Photo Review, Staff Verification, Individual Leaderboard, Admin, audit, báo cáo. Sprint 04: kiểm thử quyền, người ngoài, chưa check-in, điểm trùng, tải, Android/iOS, mạng yếu, diễn tập Gala và chốt kết quả.
+
+## 23. Acceptance Criteria
+
+Kiểm thử theo bảng bên dưới; tất cả yêu cầu P0 phải đạt trước go-live.
+
+| Tình huống | Kết quả bắt buộc |
+| --- | --- |
+| Ngoài whitelist, sai Chapter, thiếu OTP, chưa thanh toán (không miễn phí), tài khoản thu hồi | Từ chối quyền |
+| Đại biểu hợp lệ, xác thực; Staff check-in | Kích hoạt; mở quyền chơi sau check-in |
+| Chưa check-in hoặc gọi API trực tiếp không quyền | Từ chối nhiệm vụ |
+| Top 50; Chapter top 1 hai bảng; kích hoạt trước hạn | 100 + 75 + 75 + 50 = 300 XP, không cộng lại |
+| Trước/sau chốt vốn | Cập nhật tạm tính / giữ snapshot |
+| QR đúng giờ / hết hạn / tự quét / cùng Chapter / trùng | Đúng điểm / không cộng |
+| 3 người / 5 Chapter | 75 XP M01 / 75 XP M02 |
+| Quiz 5/5 trong 18 giây; 4/5; tải lại | 50 XP; 32 XP; không reset |
+| Form hợp lệ; ảnh gửi; ảnh bị từ chối | Đúng điểm; Pending; 0 XP |
+| Duyệt Chain / NPE; Staff và duyệt cùng nhiệm vụ | 80 / 120 XP; chỉ cộng một lần |
+| Sửa điểm client, yêu cầu đồng thời, Staff sửa điểm | Không đổi điểm; không trùng; từ chối |
+| OTP hết hạn, khóa session, mất mạng, pause | Từ chối; không báo thành công sai; không nhận lượt mới |
+| Finalized; xuất báo cáo | Không cộng thường; khớp giao dịch |
+| Toàn bộ nhiệm vụ và vốn | 700 XP + 300 XP = 1.000 XP |
+
+## 24. Tối ưu chi phí
+
+Không bắt buộc AI nhận diện mặt/chấm nội dung, GPS, Facebook API, app riêng, chat, blockchain, WebSocket hoặc AI recommendation. Thay bằng Staff/duyệt ảnh, kiểm tra trường, QR, upload/caption, responsive web, cập nhật định kỳ và bộ lọc.
+
+## 25. Phản hồi từ Developer
+
+Kiến trúc tích hợp/module riêng; API đăng ký và thanh toán; whitelist; OTP; check-in; wireframe; Backend điểm/quyền; database; QR; hosting; storage; bảo mật; tiến độ Sprint; chi phí; testing; nhân sự trực; tài liệu bàn giao.
+
+## 26. Phân công trách nhiệm
+
+BTC: danh sách, thanh toán, thể lệ, duyệt thiết kế, câu hỏi, check-in, mở khóa, duyệt ảnh, chốt kết quả. Developer: đồng bộ, thiết kế/lập trình, nhập câu hỏi, hỗ trợ vận hành, xuất báo cáo. Hai bên phối hợp kiểm thử bảo mật và xử lý sự cố.
+
+## 27. Quyết định cần thống nhất
+
+API và dữ liệu đăng ký hiện tại, mã đại biểu duy nhất, OTP/chi phí, mốc Chapter Early Leaders, hạn chốt vốn, miễn phí/khách mời, agenda, Chain được chỉ định, khung giờ và sự đồng ý NPE, nhân sự duyệt, giải thưởng. Legendary chiếm 20% nên cần cơ hội công bằng hoặc nhiệm vụ thay thế tương đương công bố trước. Chưa kiểm tra mã nguồn, cơ sở dữ liệu hoặc kiến trúc website hiện tại. Điểm, OTP, tải và lịch là đề xuất.
+
+## 28. Product Vision
+
+VERIFIED DELEGATES ONLY. ON-SITE PARTICIPATION. 300 XP BUILD YOUR CAPITAL. 500 XP MULTIPLY YOUR IMPACT. 200 XP BECOME A LEGEND. CELEBRATE YOUR IMPACT – Gala Night 17/01/2027. Link công khai nhưng quyền chơi không công khai. Ba lớp kiểm soát: danh sách chính thức, xác thực quyền sở hữu tài khoản, check-in thực tế. EASY TO PLAY. HARD TO MASTER. SECURE BY DESIGN.
