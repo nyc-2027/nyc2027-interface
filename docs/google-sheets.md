@@ -2,6 +2,8 @@
 
 Supabase là dữ liệu chính. Sheets là bản sao phục vụ BTC, không dùng để sửa ngược trạng thái thanh toán. Phạm vi là **đơn đăng ký sự kiện**, không gồm tài khoản game Impactor Challenge.
 
+Nội dung chuyển khoản cho đơn mới là `NYC27 <Tên> <Số điện thoại>`, ví dụ `NYC27 SON 0852187503`. Tên chỉ lấy từ cuối, viết hoa không dấu; SĐT bỏ dấu cách và ký tự phân cách, giữ số 0 đầu. QR, email và Sheets đều dùng `payment_data.transferContent` đã lưu. Đơn cũ giữ nội dung ban đầu, không tự viết lại khi gửi nhắc hoặc đồng bộ. Mã đơn vẫn là khóa đồng bộ duy nhất.
+
 ## Cấu hình một lần
 
 1. Tạo Google Cloud project, bật **Google Sheets API**, tạo **Service Account** và tạo khóa JSON cho tài khoản đó. Xem [hướng dẫn Google về service account](https://developers.google.com/identity/protocols/oauth2/service-account).

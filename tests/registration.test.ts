@@ -53,15 +53,19 @@ test('server replaces client price, id and payment status', () => {
   assert.equal(order.status, 'pending');
   assert.notEqual(order.id, details.id);
   assert.equal(payment.amount, order.total);
-  assert.match(payment.transferContent, /^JCITL NYC [A-F0-9]{16}$/);
+  assert.equal(payment.transferContent, 'NYC27 DELEGATE 0901234567');
   assert.equal(new URL(payment.qrUrl).searchParams.get('addInfo'), payment.transferContent);
 });
-test('transfer reference omits guest name and Chapter while preserving the full unique suffix', () => {
-  const { payment } = buildRegistration({ ...details, name: 'Đặng Nguyễn Thị Ánh Hồng tên rất dài' });
-  assert.match(payment.transferContent, /^JCITL NYC [A-F0-9]{16}$/);
-  assert.equal(payment.transferContent.length, 26);
-  const nonMember = buildRegistration({ ...details, member: 'non-member' });
-  assert.match(nonMember.payment.transferContent, /^JCITL NYC [A-F0-9]{16}$/);
+test('transfer reference contains only the final name word and phone, without Chapter or order suffix', () => {
+  const { payment,order } = buildRegistration({ ...details, name: 'Dương Minh Sơn',phone:'0852187503' });
+  assert.equal(payment.transferContent, 'NYC27 SON 0852187503');
+  assert.equal(new URL(payment.qrUrl).searchParams.get('addInfo'), payment.transferContent);
+  assert.equal(order.name,'Dương Minh Sơn');
+  const nonMember = buildRegistration({ ...details, name:'Nguyễn Thị Ánh',phone:'0852 187 503',member: 'non-member' });
+  assert.equal(nonMember.payment.transferContent,'NYC27 ANH 0852187503');
+  const singleName=buildRegistration({...details,name:'Đỗ',phone:'+84 (852) 187-503'});
+  assert.equal(singleName.payment.transferContent,'NYC27 DO 84852187503');
+  assert.throws(()=>buildRegistration({...details,phone:'abc'}));
 });
 test('group mode keeps only selected services; unknown services are rejected', () => {
   const { order } = buildRegistration({ ...details, travelMode: 'group' });

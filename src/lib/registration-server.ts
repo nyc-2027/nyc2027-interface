@@ -51,9 +51,11 @@ export function buildRegistration(input: Record<string, unknown>) {
   const total = international ? Math.round((pack!.price + extrasUsd + golfUsd) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket, earlyImpactor);
   const order: Order = { earlyImpactor, programTicket: international ? undefined : programTicket as ProgramTicket, handicap, quantity, id: `NYC27-${randomBytes(8).toString('hex').toUpperCase()}`, name: text('name', 120, true), email, phone: text('phone', 30, true), chapter, country, note: text('note', 1000), member, tier, travelMode, addons: selected, total, currency: international ? 'USD' : 'VND', ...(international ? { internationalPackageId: pack!.id } : {}), status: 'pending', createdAt: new Date().toISOString() };
   const amount = international ? Math.round((pack!.price + extrasUsd + golfUsd) * rate) : total;
-  // Keep the reference short, ASCII-only, and unique even for identical names.
-  const code = order.id.replace('NYC27-', '');
-  const transferContent = `JCITL NYC ${code}`;
+  // Use only the final name word; bank references are uppercase, without accents.
+  const givenName = order.name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase().match(/[A-Z]+/g)?.at(-1) || 'KHACH';
+  const phone = order.phone.replace(/\D/g, '');
+  if (!phone) throw new Error('Invalid phone');
+  const transferContent = `NYC27 ${givenName} ${phone}`;
   const bankId = process.env.BANK_ID || '970436';
   const account = process.env.BANK_ACCOUNT || '1050120408';
   const accountName = process.env.BANK_NAME || 'CLB DOANH NHAN TRE THE GIOI TAI VIET NAM';
