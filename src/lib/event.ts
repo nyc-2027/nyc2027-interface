@@ -42,8 +42,9 @@ export const EARLY_IMPACTOR_CREDIT = 699000;
 export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false) {
   return Math.max(0, programPrice(tier, member, ticket) * quantity + addons.filter(a => selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - (earlyImpactor ? EARLY_IMPACTOR_CREDIT : 0));
 }
-export function currentTier(date = new Date()): Tier {
-  return date.getTime() < Date.parse('2026-12-21T00:00:00+07:00') ? 'priority' : 'impactor';
+export function currentTier(date = new Date(), ticket: ProgramTicket = 'combo'): Tier {
+  const cutoff = ticket === 'culture' || ticket === 'gala' ? '2026-12-21T00:00:00+07:00' : '2026-12-26T00:00:00+07:00';
+  return date.getTime() < Date.parse(cutoff) ? 'priority' : 'impactor';
 }
 export type Order = {
   earlyImpactor?: boolean;

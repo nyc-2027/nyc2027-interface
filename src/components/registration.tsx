@@ -39,14 +39,15 @@ export default function Registration() {
   const selectedAddons = availableAddons.filter(item => selected.includes(item.id));
   const total = calculateTotal(tier, member, selected, quantity, programTicket, earlyImpactor);
   const golf = selected.includes('golf');
-  useEffect(() => { setTier(currentTier()); const saved = restoreBooking(false); if (saved) { setBooking(saved); setStep(3); } }, []);
+  useEffect(() => { setTier(currentTier(new Date(),programTicket)); }, [programTicket]);
+  useEffect(() => { const saved = restoreBooking(false); if (saved) { setBooking(saved); setStep(3); } }, []);
   useEffect(() => {
     if (previousStep.current === step) return;
     previousStep.current = step;
     stepHeading.current?.focus({ preventScroll: true });
     stepHeading.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   }, [step]);
-  function goToStep(value: number) { setError(''); setTier(currentTier()); setStep(value); }
+  function goToStep(value: number) { setError(''); setTier(currentTier(new Date(),programTicket)); setStep(value); }
   function toggle(id: string) {
     setChoices(previous => {
       if (previous.includes(id)) return previous.filter(value => value !== id);
@@ -85,7 +86,7 @@ export default function Registration() {
       {travelMode === 'group' && <label className="field">Số vé cho cả đoàn *<input id="ticket-count" type="number" min={1} max={1000} step={1} required value={ticketCount || ''} onChange={e => setTicketCount(Number(e.target.value))} /><small>Khách sạn tính theo người. Villa chỉ dành cho đoàn từ 8 người, tối đa 8 người/căn.</small></label>}
       <label className="field">Đối tượng tham dự<select value={member} onChange={e => setMember(e.target.value as MemberType)}><option value="member">JCI Member</option><option value="non-member">Non-member</option></select></label>
       {member === 'member' && <label className="field mt-4">Chapter JCI *<select id="jci-chapter" required value={memberChapter} onChange={e => setMemberChapter(e.target.value)}><option value="">Chọn Chapter JCI của bạn</option>{jciChapters.map(chapter => <option key={chapter}>{chapter}</option>)}</select></label>}
-      <p className="registration-help">Giá {tier === 'priority' ? 'Priority Impactor · đến hết 20/12/2026' : 'Impactor · từ 21/12/2026'}. Tự chọn vé, xe và lưu trú theo nhu cầu.</p>
+      <p className="registration-help">Giá {tier === 'priority' ? `Priority Impactor · đến hết ${programTicket==='culture'||programTicket==='gala'?'20':'25'}/12/2026` : `Impactor · từ ${programTicket==='culture'||programTicket==='gala'?'21':'26'}/12/2026`}. Tự chọn vé, xe và lưu trú theo nhu cầu.</p>
       <div className="custom-package-options">
         <fieldset className="program-ticket-options"><legend>Vé tham dự chương trình</legend>{(['none', 'combo', 'culture', 'gala'] as ProgramTicket[]).map(ticket => <label className={`cart-addon ${programTicket === ticket ? 'ticket-selected' : ''}`} key={ticket}><input type="radio" name="program-ticket" value={ticket} checked={programTicket === ticket} onChange={() => setProgramTicket(ticket)} /><span>{programTicketNames[ticket]}<small>{ticket === 'none' ? 'Chỉ đăng ký các dịch vụ và hoạt động theo nhu cầu' : ticket === 'combo' ? 'Hai đêm chương trình + tiệc tối mỗi đêm + quà tặng' : 'Chương trình và tiệc tối của đêm tương ứng'}</small></span><strong className="addon-price">{quantity > 1 && <small className="addon-calculation">{money(programPrice(tier, member, ticket))} × {quantity} người =</small>}{money(programPrice(tier, member, ticket) * quantity)}</strong></label>)}<p className="showcase-note">Vé chương trình không bao gồm ăn sáng, ăn trưa, phòng/villa, di chuyển, tour, golf và dịch vụ mua thêm.</p></fieldset>
         <fieldset className="service-day-group"><legend>Di chuyển</legend>{availableAddons.filter(item => item.category === 'transport').map(item => addonRow(item))}<p className="registration-help">Xe khứ hồi Hà Nội – Ninh Bình. Bỏ chọn nếu bạn tự di chuyển.</p></fieldset>

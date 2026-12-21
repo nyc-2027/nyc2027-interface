@@ -20,7 +20,7 @@ Dev sử dụng Webpack để tránh lỗi PostCSS/Turbopack trên môi trườn
 
 - Landing responsive, lịch trình theo ngày, địa điểm/bản đồ, lưu trú, di chuyển, FAQ.
 - Chọn combo theo member/non-member, chọn dịch vụ, tính tổng cho **một người/đơn**.
-- Priority đến hết 12/12/2026 theo múi giờ Việt Nam, sau đó chuyển giá Impactor. Không bán Early đã kết thúc.
+- Combo Priority đến hết 25/12/2026 theo múi giờ Việt Nam; từ 00:00 ngày 26/12 chuyển giá Impactor. Vé lẻ Culture/Gala giữ mốc cũ: Impactor từ 21/12. Không bán Early đã kết thúc.
 - Form thông tin, tạo mã đơn duy nhất, QR **minh họa, không dùng để thanh toán**.
 - Đơn mẫu lưu trong localStorage; trang admin mẫu tìm/lọc, xem đơn, xác nhận trạng thái và xem trước email.
 - Không cho đăng ký đồng thời tour sáng 17/01 và golf vì trùng khung giờ.

@@ -4,7 +4,7 @@ import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, service
 import { internationalPackages, indicativeUsdRate } from '../src/lib/international';
 import { program } from '../src/lib/agenda';
 
-test('combo prices match all four published member and non-member prices', () => {
+test('combo prices include a 100k non-member surcharge for both tiers', () => {
   assert.equal(comboPrice('priority', 'member'), 1950000);
   assert.equal(comboPrice('priority', 'non-member'), 2050000);
   assert.equal(comboPrice('impactor', 'member'), 2200000);
@@ -16,9 +16,17 @@ test('total includes each selected service once and ignores unknown service IDs'
   assert.equal(calculateTotal('priority', 'non-member', ['bus', 'bus', 'unknown']), 2550000);
   assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 25590000);
 });
-test('Priority ends at midnight Vietnam time after December 20', () => {
-  assert.equal(currentTier(new Date('2026-12-20T23:59:59+07:00')), 'priority');
-  assert.equal(currentTier(new Date('2026-12-21T00:00:00+07:00')), 'impactor');
+test('Priority includes all of December 25 and switches at midnight Vietnam time on December 26', () => {
+  assert.equal(currentTier(new Date('2026-12-21T00:00:00+07:00')), 'priority');
+  assert.equal(currentTier(new Date('2026-12-25T23:59:59.999+07:00')), 'priority');
+  assert.equal(currentTier(new Date('2026-12-26T00:00:00+07:00')), 'impactor');
+  assert.equal(currentTier(new Date('2026-12-25T17:00:00Z')), 'impactor');
+  assert.equal(comboPrice(currentTier(new Date('2026-12-25T23:59:59+07:00')),'member'),1950000);
+  assert.equal(comboPrice(currentTier(new Date('2026-12-26T00:00:00+07:00')),'member'),2200000);
+  assert.equal(comboPrice(currentTier(new Date('2026-12-25T23:59:59.999+07:00')),'non-member'),2050000);
+  assert.equal(comboPrice(currentTier(new Date('2026-12-26T00:00:00+07:00')),'non-member'),2300000);
+  assert.equal(currentTier(new Date('2026-12-21T00:00:00+07:00'),'culture'),'impactor');
+  assert.equal(currentTier(new Date('2026-12-25T23:59:59+07:00'),'gala'),'impactor');
 });
 test('accommodation visibility follows travel mode and free events do not add fees', () => {
   assert.ok(!addonsForMode('individual').some(a => a.id.startsWith('villa')));

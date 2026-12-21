@@ -43,7 +43,7 @@ test('single-night ticket prices match both tiers and attendee categories', () =
   assert.equal(programPrice('impactor', 'non-member', 'gala'), 1350000);
   const { order, payment } = buildRegistration({ ...details, programTicket: 'culture', travelMode: 'group', quantity: 4, addons: ['bus'] });
   assert.equal(order.programTicket, 'culture');
-  assert.equal(order.total, (programPrice(currentTier(), 'member', 'culture') + 500000) * 4);
+  assert.equal(order.total, (programPrice(currentTier(new Date(),'culture'), 'member', 'culture') + 500000) * 4);
   assert.equal(payment.amount, order.total);
   assert.throws(() => buildRegistration({ ...details, programTicket: 'unknown' }));
 });

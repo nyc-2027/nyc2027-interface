@@ -14,6 +14,8 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('0941752949'));
   assert.ok(context.includes('Chiều 15/01'));
   assert.ok(context.includes('1050000'));
+  assert.ok(context.includes('Combo Priority through 25/12/2026'));
+  assert.ok(context.includes('Impactor from 26/12/2026'));
   assert.ok(context.includes('500000'));
   assert.ok(context.length < 11000);
   for (const locale of ['vi', 'en'] as const) {

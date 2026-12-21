@@ -23,7 +23,6 @@ export function buildRegistration(input: Record<string, unknown>) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Invalid email');
   const member = input.member === 'member' ? 'member' : 'non-member';
   const travelMode = input.travelMode === 'group' ? 'group' : 'individual';
-  const tier = currentTier();
   if (!Array.isArray(input.addons) || input.addons.some(id => typeof id !== 'string' || !addons.some(a => a.id === id) && !(input.currency === 'USD' && internationalAddons.some(a => a.id === id)))) throw new Error('Invalid services');
   const selected = input.currency === 'USD' ? [...new Set(input.addons as string[])] : servicesForMode(travelMode, input.addons);
   const international = input.currency === 'USD';
@@ -34,6 +33,7 @@ export function buildRegistration(input: Record<string, unknown>) {
   if (international && !pack) throw new Error('Invalid package');
   const programTicket = input.programTicket ?? 'combo';
   if (!['combo', 'culture', 'gala', 'none'].includes(String(programTicket))) throw new Error('Invalid program ticket');
+  const tier = currentTier(new Date(), programTicket as ProgramTicket);
   if (international && input.addons.some(id => id !== 'golf' && !internationalAddons.some(a => a.id === id))) throw new Error('Invalid international add-on');
   const quantity = !international && travelMode === 'group' ? input.quantity ?? 1 : 1;
   if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000) throw new Error('Invalid ticket quantity');
