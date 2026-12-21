@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, servicesForMode, orderMoney, confirmedRevenue, type Order } from '../src/lib/event';
+import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, programPrice, servicesForMode, orderMoney, confirmedRevenue, type Order, type ProgramTicket } from '../src/lib/event';
 import { internationalPackages, indicativeUsdRate } from '../src/lib/international';
 import { program } from '../src/lib/agenda';
 
@@ -27,6 +27,16 @@ test('Priority includes all of December 25 and switches at midnight Vietnam time
   assert.equal(comboPrice(currentTier(new Date('2026-12-26T00:00:00+07:00')),'non-member'),2300000);
   assert.equal(currentTier(new Date('2026-12-21T00:00:00+07:00'),'culture'),'impactor');
   assert.equal(currentTier(new Date('2026-12-25T23:59:59+07:00'),'gala'),'impactor');
+});
+test('each ticket retains its own price while combo and single-night tiers differ',()=>{
+  const date=new Date('2026-12-23T10:00:00+07:00');
+  const tickets:ProgramTicket[]=['none','combo','culture','gala'];
+  for(const selected of tickets){
+    const prices=tickets.map(ticket=>programPrice(currentTier(date,ticket),'member',ticket));
+    assert.deepEqual(prices,[0,1950000,950000,1000000]);
+    assert.equal(calculateTotal(currentTier(date,selected),'member',[],1,selected),prices[tickets.indexOf(selected)]);
+  }
+  assert.deepEqual(tickets.map(ticket=>programPrice(currentTier(date,ticket),'non-member',ticket)),[0,2050000,1000000,1050000]);
 });
 test('accommodation visibility follows travel mode and free events do not add fees', () => {
   assert.ok(!addonsForMode('individual').some(a => a.id.startsWith('villa')));

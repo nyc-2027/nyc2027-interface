@@ -33,14 +33,14 @@ test('guests can skip both program nights and only pay for selected services', (
 });
 
 test('single-night ticket prices match both tiers and attendee categories', () => {
-  assert.equal(programPrice('priority', 'member', 'culture'), 1000000);
-  assert.equal(programPrice('priority', 'non-member', 'culture'), 1050000);
-  assert.equal(programPrice('priority', 'member', 'gala'), 1150000);
-  assert.equal(programPrice('priority', 'non-member', 'gala'), 1200000);
-  assert.equal(programPrice('impactor', 'member', 'culture'), 1100000);
-  assert.equal(programPrice('impactor', 'non-member', 'culture'), 1150000);
-  assert.equal(programPrice('impactor', 'member', 'gala'), 1300000);
-  assert.equal(programPrice('impactor', 'non-member', 'gala'), 1350000);
+  assert.equal(programPrice('priority', 'member', 'culture'), 950000);
+  assert.equal(programPrice('priority', 'non-member', 'culture'), 1000000);
+  assert.equal(programPrice('priority', 'member', 'gala'), 1000000);
+  assert.equal(programPrice('priority', 'non-member', 'gala'), 1050000);
+  assert.equal(programPrice('impactor', 'member', 'culture'), 950000);
+  assert.equal(programPrice('impactor', 'non-member', 'culture'), 1000000);
+  assert.equal(programPrice('impactor', 'member', 'gala'), 1000000);
+  assert.equal(programPrice('impactor', 'non-member', 'gala'), 1050000);
   const { order, payment } = buildRegistration({ ...details, programTicket: 'culture', travelMode: 'group', quantity: 4, addons: ['bus'] });
   assert.equal(order.programTicket, 'culture');
   assert.equal(order.total, (programPrice(currentTier(new Date(),'culture'), 'member', 'culture') + 500000) * 4);

@@ -7,7 +7,7 @@ export const programTicketNames = { none: 'Không tham gia Culture Night / Gala 
 export function programPrice(tier: Tier, member: MemberType, ticket: ProgramTicket = 'combo') {
   if (ticket === 'none') return 0;
   if (ticket === 'combo') return comboPrice(tier, member);
-  return (ticket === 'culture' ? (tier === 'priority' ? 1000000 : 1100000) : (tier === 'priority' ? 1150000 : 1300000)) + (member === 'non-member' ? 50000 : 0);
+  return (ticket === 'culture' ? 950000 : 1000000) + (member === 'non-member' ? 50000 : 0);
 }
 export function programTicketLabel(order: Pick<Order, 'programTicket' | 'internationalPackageId' | 'tier'>) {
   return order.internationalPackageId ? `${order.internationalPackageId === 'delegate' ? 'Delegate' : 'Experience'} Package` : `${programTicketNames[order.programTicket || 'combo']} · ${order.tier === 'priority' ? 'Priority Impactor' : 'Impactor'}`;
