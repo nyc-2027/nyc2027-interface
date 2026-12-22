@@ -19,13 +19,14 @@ export default function EventChatbot({ onClose }: { onClose: () => void }) {
   }, [typing]);
   async function send(event: FormEvent) {
     event.preventDefault(); const text = input.trim(); if (!text || pending || typing) return;
-    setPending(text); setError(''); controller.current = new AbortController();
+    setInput(''); setPending(text); setError(''); controller.current = new AbortController();
     try {
       const response = await fetch('/api/chat', { method: 'POST', signal: controller.current.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ locale, messages: [...messages.slice(-6).map(message => ({ ...message, text: message.text.slice(0,1200) })), { role: 'user', text }] }) });
       if (!response.ok) throw new Error(response.status === 429 ? 'limit' : 'unavailable');
       const result = await response.json();
-      setMessages(previous => [...previous, { role: 'user', text }, { role: 'model', text: result.answer }].slice(-30) as ChatMessage[]); setInput('');
+      setMessages(previous => [...previous, { role: 'user', text }, { role: 'model', text: result.answer }].slice(-30) as ChatMessage[]);
     } catch (e) {
+      if (!controller.current?.signal.aborted) setInput(previous => previous || text);
       if (!controller.current?.signal.aborted) setError(e instanceof Error && e.message === 'limit' ? (en ? 'The assistant has reached its question limit. Please contact the COC or try again later.' : 'Trợ lý đã đạt giới hạn câu hỏi. Vui lòng liên hệ BTC hoặc thử lại sau.') : (en ? 'The assistant is temporarily unavailable. Please retry or contact the COC.' : 'Trợ lý tạm thời chưa trả lời được. Bạn thử lại hoặc liên hệ BTC nhé.'));
     } finally { setPending(''); }
   }
