@@ -3,11 +3,32 @@ import assert from 'node:assert/strict';
 import { calculateChatQuote } from '../src/lib/chat-quote';
 const date=new Date('2026-12-22T12:00:00+07:00');
 const base={currency:'VND',language:'vi',member:'unknown',deposit:699000,items:[{id:'stay15',quantity:2,unit:'person'},{id:'stay16',quantity:2,unit:'person'},{id:'culture',quantity:2,unit:'person'},{id:'gala',quantity:2,unit:'person'},{id:'bus_oneway',quantity:2,unit:'person'}]};
-test('screenshot example calculates both membership totals, deducts stated deposit once and flags one-way fare',()=>{
- const answer=calculateChatQuote(base,'vi',date)!;
- assert.ok(answer.includes('6.681.000'));assert.ok(answer.includes('6.881.000'));
- assert.match(answer,/Member.*Non-member/);assert.match(answer,/Xe một chiều/);assert.match(answer,/chưa phải tổng thanh toán cuối/);
- assert.ok(!answer.includes('250.000'));assert.match(answer,/chưa phải xác nhận BTC đã nhận tiền/);
+test('Early Impactor deducts 699k once per domestic order and never doubles a stated deposit',()=>{
+ const quote={...base,member:'member',earlyImpactor:true,deposit:0,items:[{id:'combo',quantity:2,unit:'person'}]};
+ assert.ok(calculateChatQuote(quote,'vi',date)!.includes('3.201.000'));
+ const deposited=calculateChatQuote({...quote,deposit:699000},'vi',date)!;
+ assert.ok(deposited.includes('3.201.000'));assert.match(deposited,/không trừ thêm/);
+ assert.ok(calculateChatQuote({...quote,deposit:1000000},'vi',date)!.includes('2.900.000'));
+ const free=calculateChatQuote({...quote,items:[{id:'jib',quantity:1,unit:'person'}]},'vi',date)!;
+ assert.match(free,/Còn lại tạm tính\*\* \| \*\*0/);
+ assert.equal(calculateChatQuote({...quote,earlyImpactor:'true'},'vi',date),null);
+ const en=calculateChatQuote({...quote,currency:'USD',language:'en',items:[{id:'delegate',quantity:1,unit:'person'}]},'en',date)!;
+ assert.ok(en.includes('$295'));assert.ok(!en.includes('−$699'));assert.match(en,/domestic registrations only/);
+});
+test('unknown membership asks first without showing any calculation, in both languages and currencies',()=>{
+ for(const currency of ['VND','USD'])for(const language of ['vi','en']){
+  const answer=calculateChatQuote({...base,currency,language,earlyImpactor:true},'vi',date)!;
+  assert.match(answer,/JCI Member.*Non-member/);
+  assert.ok(!/[0-9|]/.test(answer));
+  assert.ok(!answer.includes('Tạm tính'));assert.ok(!answer.includes('Subtotal'));
+ }
+});
+test('after membership confirmation the screenshot estimate deducts deposit and flags one-way fare',()=>{
+ for(const [member,expected] of [['member','6.681.000'],['non-member','6.881.000']]){
+  const answer=calculateChatQuote({...base,member},'vi',date)!;
+  assert.ok(answer.includes(expected));assert.match(answer,/Xe một chiều/);assert.match(answer,/chưa phải tổng thanh toán cuối/);
+  assert.ok(!answer.includes('250.000'));assert.match(answer,/chưa phải xác nhận BTC đã nhận tiền/);
+ }
 });
 test('a twin room counts as two guests; a full villa is charged once per villa',()=>{
  const room=calculateChatQuote({...base,member:'member',deposit:0,items:[{id:'stay15',quantity:1,unit:'room'}]},'vi',date)!;
@@ -23,6 +44,6 @@ test('quote prices come from current catalog, not model arithmetic or invented p
  assert.equal(calculateChatQuote({...quote,deposit:-1},'vi',date),null);
 });
 test('international quote keeps USD prices and the language chosen from the latest question',()=>{
- const answer=calculateChatQuote({...base,currency:'USD',language:'en',member:'unknown',deposit:0,items:[{id:'delegate',quantity:2,unit:'person'},{id:'golf',quantity:1,unit:'person'}]},'vi',date)!;
+ const answer=calculateChatQuote({...base,currency:'USD',language:'en',member:'non-member',deposit:0,items:[{id:'delegate',quantity:2,unit:'person'},{id:'golf',quantity:1,unit:'person'}]},'vi',date)!;
  assert.ok(answer.includes('$710'));assert.match(answer,/Remaining estimate/);assert.ok(!answer.includes('VND'));
 });

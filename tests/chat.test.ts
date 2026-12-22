@@ -24,7 +24,10 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('NEVER halve the round-trip fare'));
   assert.ok(context.includes('09:30–10:00'));
   assert.ok(!context.includes('Do not perform large booking calculations'));
-  assert.ok(context.length < 11000);
+  assert.ok(context.includes('khấu trừ 699000 VND một lần cho cả đơn'));
+  assert.ok(context.includes('earlyImpactor=true only if USER says they already registered'));
+  assert.ok(context.includes('never add 699000 again'));
+  assert.ok(context.length < 12000);
   for (const locale of ['vi', 'en'] as const) {
     const prompt = eventChatContext(locale);
     assert.ok(prompt.includes('Detect the natural language of the latest USER message'));

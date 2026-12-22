@@ -10,8 +10,9 @@ Gemini trả về ý định báo giá có cấu trúc (`status=quote`) trong c�
 
 - Vé theo người; khách sạn theo người, một phòng twin tương đương hai người. Villa theo căn; nếu nhập theo người thì làm tròn lên mỗi 8 người, nhắc điều kiện đoàn tối thiểu 8 người.
 - Dùng giá từng loại vé theo ngày hiện tại. Không tự thay hai vé lẻ bằng combo. Welcome Night được hiểu là Culture Night.
-- Nếu thiếu thông tin Member/Non-member và có chênh lệch giá, hiển thị cả hai phương án. Không tự giả định người hỏi là Member.
+- Khi chưa rõ Member/Non-member, chỉ hỏi khách xác nhận trước, không hiển thị bảng giá hay kết quả tạm tính (cả VND và USD). Giữ các dịch vụ/số lượng/cọc từ lịch sử USER để tính sau khi khách trả lời; không suy đoán từ ngôn ngữ hay đăng ký Early Impactor.
 - Khoản cọc do khách nêu được trừ một lần cho cả đơn, không nhân số vé và không đồng thời khấu trừ Early Impactor thêm lần nữa. Chỉ là dự toán, không xác nhận BTC đã nhận tiền, không tra cứu đơn cũ hoặc suy diễn chính sách hoàn phần dư.
+- Khi khách xác nhận đã đăng ký Early Impactor nhưng không nêu số cọc, `earlyImpactor=true` cho máy chủ khấu trừ 699.000đ một lần trên đơn VND. Nếu có số cọc cụ thể thì dùng số đó thay thế, không cộng thêm 699.000đ. Tổng còn lại tối thiểu 0đ. Gói USD không tự khấu trừ tiền VND; hỏi thông tin về Early Impactor đơn thuần không kích hoạt khoản khấu trừ.
 - Xe một chiều **chưa có giá**; không chia đôi giá khứ hồi. Bot vẫn tính các phần có giá và ghi rõ còn thiếu khoản nào. Các dịch vụ ngoài danh mục hoặc chưa công bố không được tự tạo giá.
 - Package quốc tế tính USD theo bảng giá USD; không tự đổi đơn giá nội địa sang USD.
 - Các báo giá Việt/Anh được định dạng ở server theo ngôn ngữ model trích xuất từ câu hỏi mới nhất, không theo locale trang. Trích xuất có thể cần khách xác nhận lại nếu cách mô tả mơ hồ; không coi đó là đơn đặt chỗ.

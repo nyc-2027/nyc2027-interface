@@ -1,15 +1,19 @@
-import { addons,currentTier,money,programPrice,programTicketNames,type ProgramTicket } from './event';
+import { EARLY_IMPACTOR_CREDIT,addons,currentTier,money,programPrice,programTicketNames,type ProgramTicket } from './event';
 import { internationalAddons,internationalGolfPriceUsd,internationalPackages,usd } from './international';
 
 export const quoteItemIds=['combo','culture','gala','none',...addons.filter(a=>a.available!==false).map(a=>a.id),'delegate','experience','afterparty','bus_oneway','unknown'];
-export const chatQuoteSchema={type:'object',properties:{currency:{type:'string',enum:['VND','USD']},member:{type:'string',enum:['member','non-member','unknown']},language:{type:'string',enum:['vi','en']},deposit:{type:'integer',minimum:0,maximum:10000000000},items:{type:'array',minItems:1,maxItems:12,items:{type:'object',properties:{id:{type:'string',enum:quoteItemIds},quantity:{type:'integer',minimum:1,maximum:1000},unit:{type:'string',enum:['person','room','villa']}},required:['id','quantity','unit'],additionalProperties:false}}},required:['currency','member','language','deposit','items'],additionalProperties:false};
+export const chatQuoteSchema={type:'object',properties:{earlyImpactor:{type:'boolean'},currency:{type:'string',enum:['VND','USD']},member:{type:'string',enum:['member','non-member','unknown']},language:{type:'string',enum:['vi','en']},deposit:{type:'integer',minimum:0,maximum:10000000000},items:{type:'array',minItems:1,maxItems:12,items:{type:'object',properties:{id:{type:'string',enum:quoteItemIds},quantity:{type:'integer',minimum:1,maximum:1000},unit:{type:'string',enum:['person','room','villa']}},required:['id','quantity','unit'],additionalProperties:false}}},required:['currency','member','language','deposit','earlyImpactor','items'],additionalProperties:false};
 type QuoteItem={id:string;quantity:number;unit:'person'|'room'|'villa'};
-type Quote={currency:'VND'|'USD';member:'member'|'non-member'|'unknown';language:'vi'|'en';deposit:number;items:QuoteItem[]};
+type Quote={currency:'VND'|'USD';member:'member'|'non-member'|'unknown';language:'vi'|'en';deposit:number;earlyImpactor?:boolean;items:QuoteItem[]};
 export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=new Date()):string|null {
  if(!input||typeof input!=='object')return null;const q=input as Quote;
  if(!['VND','USD'].includes(q.currency)||!['member','non-member','unknown'].includes(q.member)||(q.language!==undefined&&!['vi','en'].includes(q.language))||!Number.isSafeInteger(q.deposit)||q.deposit<0||q.deposit>1e10||!Array.isArray(q.items)||!q.items.length||q.items.length>12)return null;
  const en=(q.language||fallbackLocale)==='en';const format=q.currency==='USD'?usd:money;
- const tickets=['combo','culture','gala','none'];const members=q.currency==='VND'&&q.member==='unknown'?['member','non-member'] as const:[q.member==='non-member'?'non-member':'member'] as const;
+ if(q.earlyImpactor!==undefined&&typeof q.earlyImpactor!=='boolean')return null;
+ if(q.member==='unknown')return en?'Are you a **JCI Member** or **Non-member**? Please confirm so I can calculate the correct price.':'Bạn là **JCI Member** hay **Non-member**? Bạn xác nhận giúp mình để mình tính đúng giá nhé.';
+ const earlyCredit=q.currency==='VND'&&q.earlyImpactor===true&&q.deposit===0;
+ const credit=earlyCredit?EARLY_IMPACTOR_CREDIT:q.deposit;
+ const tickets=['combo','culture','gala','none'];const members=[q.member] as const;
  const unknown=new Set<string>();const lines:{label:string;prices:number[]}[]=[];
  for(const item of q.items){
   if(!item||!quoteItemIds.includes(item.id)||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000||!['person','room','villa'].includes(item.unit))return null;
@@ -30,18 +34,18 @@ export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=n
   lines.push({label,prices});
  }
  if(!lines.length)return en?'No published price is available for these services. Please contact the COC at **0941752949**.':'Các dịch vụ này chưa có giá công bố. Vui lòng liên hệ BTC **0941752949** để báo giá.';
- const two=members.length===2&&lines.some(line=>line.prices[0]!==line.prices[1]);
  const totals=members.map((_,i)=>lines.reduce((sum,line)=>sum+line.prices[i],0));
- const header=two?`| ${en?'Item':'Hạng mục'} | Member | Non-member |\n|---|---:|---:|`:en?'| Item | Amount |\n|---|---:|':'| Hạng mục | Thành tiền |\n|---|---:|';
- const rows=lines.map(line=>`| ${line.label} | ${format(line.prices[0])} |${two?` ${format(line.prices[1])} |`:''}`);
- rows.push(`| **${en?'Subtotal':'Tạm tính'}** | **${format(totals[0])}** |${two?` **${format(totals[1])}** |`:''}`);
- if(q.deposit){rows.push(`| ${en?'Deposit you stated':'Cọc bạn cung cấp'} | −${format(q.deposit)} |${two?` −${format(q.deposit)} |`:''}`);}
- rows.push(`| **${en?'Remaining estimate':'Còn lại tạm tính'}** | **${format(Math.max(0,totals[0]-q.deposit))}** |${two?` **${format(Math.max(0,totals[1]-q.deposit))}** |`:''}`);
+ const header=en?'| Item | Amount |\n|---|---:|':'| Hạng mục | Thành tiền |\n|---|---:|';
+ const rows=lines.map(line=>`| ${line.label} | ${format(line.prices[0])} |`);
+ rows.push(`| **${en?'Subtotal':'Tạm tính'}** | **${format(totals[0])}** |`);
+ if(credit){rows.push(`| ${earlyCredit?'Early Impactor':en?'Deposit you stated':'Cọc bạn cung cấp'} | −${format(credit)} |`);}
+ rows.push(`| **${en?'Remaining estimate':'Còn lại tạm tính'}** | **${format(Math.max(0,totals[0]-credit))}** |`);
  const notes=[];
  if(unknown.size)notes.push(en?`**Not included:** ${[...unknown].join(', ')} — price needs COC confirmation; the amount above is a subtotal, not the final balance.`:`**Chưa gồm:** ${[...unknown].join(', ')} — cần BTC xác nhận giá; số trên chưa phải tổng thanh toán cuối.`);
- if(two)notes.push(en?'Please confirm whether you are a JCI Member.':'Bạn xác nhận giúp mình là JCI Member hay Non-member nhé.');
  if(q.items.some(item=>item.id.startsWith('villa')))notes.push(en?'Villa registration requires at least 8 delegates.':'Đăng ký Villa yêu cầu đoàn tối thiểu 8 người.');
- if(q.deposit)notes.push(en?'The stated deposit is an assumption for this estimate, not a payment confirmation.':'Khoản cọc tính theo thông tin bạn cung cấp, chưa phải xác nhận BTC đã nhận tiền.');
+ if(credit)notes.push(en?'The stated deposit or credit is an assumption for this estimate, not a payment confirmation. Deducted once per order.':'Khoản cọc hoặc khấu trừ tính theo thông tin bạn cung cấp, chưa phải xác nhận BTC đã nhận tiền. Chỉ trừ một lần cho cả đơn.');
+ if(q.earlyImpactor&&q.deposit&&q.currency==='VND')notes.push(en?'Your stated deposit already includes the Early Impactor credit; it is not deducted again.':'Khoản cọc đã nêu được hiểu đã bao gồm Early Impactor; không trừ thêm lần nữa.');
+ if(q.earlyImpactor&&q.currency==='USD')notes.push(en?'Early Impactor credit is 699,000 VND for domestic registrations only. Please contact the COC about international payment arrangements.':'Early Impactor chỉ khấu trừ 699.000đ cho đăng ký trong nước. Vui lòng liên hệ BTC về thanh toán gói quốc tế.');
  const link=en?'[Register](https://nyc2027.jci.vn/en/dang-ky)':'[Đăng ký](https://nyc2027.jci.vn/dang-ky)';
  return [en?'**NYC 2027 estimate at current prices**':'**Dự toán NYC 2027 theo giá hiện tại**',header,...rows,...notes,link].join('\n\n').replace(/\|\n\n\|/g,'|\n|');
 }
