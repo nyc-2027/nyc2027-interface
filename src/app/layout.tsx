@@ -25,7 +25,9 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="vi">
+  // Browser extensions can inject attributes on these two document elements.
+  // Keep hydration checks enabled on the actual application components below.
+  return <html lang="vi" suppressHydrationWarning>
     <head>
       <script id="google-tag-manager" dangerouslySetInnerHTML={{ __html: `
         (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -35,7 +37,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         })(window,document,'script','dataLayer','GTM-TFQQFPZR');
       ` }} />
     </head>
-    <body>
+    <body suppressHydrationWarning>
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TFQQFPZR" height="0" width="0" style={{ display: 'none', visibility: 'hidden' }} title="Google Tag Manager" /></noscript>
       <LocaleProvider>{children}</LocaleProvider>
     </body>
