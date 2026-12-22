@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, programPrice, servicesForMode, orderMoney, confirmedRevenue, type Order, type ProgramTicket } from '../src/lib/event';
 import { internationalPackages, indicativeUsdRate } from '../src/lib/international';
-import { program } from '../src/lib/agenda';
+import { program, programSession } from '../src/lib/agenda';
 
 test('combo prices include a 100k non-member surcharge for both tiers', () => {
   assert.equal(comboPrice('priority', 'member'), 1950000);
@@ -14,7 +14,7 @@ test('total includes each selected service once and ignores unknown service IDs'
   assert.equal(calculateTotal('priority', 'member', []), 1950000);
   assert.equal(calculateTotal('priority', 'member', ['bus', 'stay15', 'stay16']), 4190000);
   assert.equal(calculateTotal('priority', 'non-member', ['bus', 'bus', 'unknown']), 2550000);
-  assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 25590000);
+  assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 24640000);
 });
 test('Priority includes all of December 25 and switches at midnight Vietnam time on December 26', () => {
   assert.equal(currentTier(new Date('2026-12-21T00:00:00+07:00')), 'priority');
@@ -68,9 +68,23 @@ test('confirmed revenue keeps USD and legacy VND orders in their own currencies'
 
 test('program follows the revised schedule including Gala Night and morning pickleball', () => {
   assert.deepEqual(program.map(day => day.sessions.map(session => session.time)), [
-    ['14:00', 'PM', '18:00'], ['08:30', '13:00', '16:30', '18:30'], ['AM', '08:00'],
+    ['12:00', '13:00–17:00', '14:00', '18:00'], ['08:30', '08:30', '13:00', '16:30', '18:30'], ['08:00', '08:00–12:00'],
   ]);
-  assert.equal(program[0].sessions[1].module, true);
-  assert.equal(program[2].sessions[1].module, true);
+  assert.equal(programSession('golf').time, '12:00');
+  assert.equal(programSession('tour15').venue, 'tour');
+  assert.equal(programSession('tour16').venue, 'cuc-phuong');
+  assert.equal(programSession('jib').time, '08:00–12:00');
+  assert.equal(new Set(program.flatMap(day=>day.sessions).map(session=>session.id)).size,program.flatMap(day=>day.sessions).length);
+  assert.ok(!program.flatMap(day=>day.sessions).some(session=>/Heritage Tour/.test(session.name.en)));
   assert.equal(program.flatMap(day => day.sessions).every(session => session.name.vi && session.name.en && session.description.vi && session.description.en), true);
+});
+test('current tour prices, free JIB event and Golf date are reflected in available services',()=>{
+  const active=addonsForMode('individual');
+  assert.equal(active.find(a=>a.id==='tour15')?.price,700000);
+  assert.equal(active.find(a=>a.id==='tour16')?.price,450000);
+  assert.equal(active.find(a=>a.id==='jib')?.price,0);
+  assert.equal(active.find(a=>a.id==='golf')?.day,'15');
+  assert.match(active.find(a=>a.id==='golf')!.detail,/12:00/);
+  for(const mode of ['individual','group'] as const)assert.ok(!addonsForMode(mode).some(a=>a.id==='tour17'));
+  assert.ok(addons.find(a=>a.id==='tour17'),'Historical orders can still resolve the old tour label');
 });

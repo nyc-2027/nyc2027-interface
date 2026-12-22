@@ -1,17 +1,17 @@
 'use client';
 
-import { program } from '@/lib/agenda';
+import { programSession } from '@/lib/agenda';
 import { LocalizedLink as Link, useLocale } from './locale-provider';
 
 export default function StoryChapters() {
   const { locale } = useLocale();
   const chapters = [
-    { session: program[0].sessions[0], day: '15.01', photo: 'jcivn.natcon26.webp', detail: 'times-97XoNChy.jpg' },
-    { session: program[0].sessions[2], day: '15.01', photo: 'nhahangtre.jpg', detail: 'tam-coc.jpg' },
-    { session: program[1].sessions[1], day: '16.01', photo: 'award.jpg', detail: 'times.jpg' },
-    { session: program[1].sessions[2], day: '16.01', photo: 'lenhamchuc.jpg', detail: 'times.jpg' },
-    { session: program[1].sessions[3], day: '16.01', photo: 'gala-night.jpg', detail: 'times.jpg' },
-    { session: program[2].sessions[1], day: '17.01', photo: 'hang-mua-7.webp', detail: 'cuc-phuong.jpg' },
+    { session: programSession('ga01'), day: '15.01', photo: 'jcivn.natcon26.webp', detail: 'times-97XoNChy.jpg' },
+    { session: programSession('culture'), day: '15.01', photo: 'nhahangtre.jpg', detail: 'tam-coc.jpg' },
+    { session: programSession('awards'), day: '16.01', photo: 'award.jpg', detail: 'times.jpg' },
+    { session: programSession('inauguration'), day: '16.01', photo: 'lenhamchuc.jpg', detail: 'times.jpg' },
+    { session: programSession('gala'), day: '16.01', photo: 'gala-night.jpg', detail: 'times.jpg' },
+    { session: programSession('jib'), day: '17.01', photo: 'times.jpg', detail: 'times-97XoNChy.jpg' },
   ];
 
   return (

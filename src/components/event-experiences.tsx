@@ -30,7 +30,7 @@ export default function EventExperiences() {
           <h2>{t("Giữa đồi xanh Tràng An,")}<br /><em>{t("kết nối qua từng cú đánh.")}</em></h2>
           <p>{t("Gặp gỡ những người bạn đồng hành trên sân golf, giữa hồ nước và những dải đồi xanh của Ninh Bình.")}</p>
           <div className="experience-meta">
-            <span><CalendarDays size={17} />{locale === 'en' ? 'Afternoon · 15/01/2027' : 'Chiều · 15/01/2027'}</span>
+            <span><CalendarDays size={17} />12:00 · 15/01/2027</span>
             <span><MapPin size={17} />{t("Tràng An Golf & Resort")}</span>
           </div>
         </div>
@@ -50,7 +50,7 @@ export default function EventExperiences() {
           <h2>{t("Mỗi cú đánh,")}<br /><em>{t("một kết nối mới.")}</em></h2>
           <p>{t("Khép lại hành trình NYC 2027 bằng những trận đấu giao hữu và tinh thần gắn kết của cộng đồng JCI.")}</p>
           <dl className="experience-details">
-            <div><dt>{t("Thời gian")}</dt><dd>{locale === 'en' ? 'Morning · Sunday, 17 January 2027' : 'Sáng · Chủ Nhật, 17/01/2027'}</dd></div>
+            <div><dt>{t("Thời gian")}</dt><dd>{locale === 'en' ? '08:00 · Sunday, 17 January 2027' : '08:00 · Chủ Nhật, 17/01/2027'}</dd></div>
             <div><dt>{t("Địa điểm")}</dt><dd>{t('Khu Wyndham Grand Vedana')}</dd></div>
             <div><dt>{t("Thông tin tham gia")}</dt><dd>{t("Thể thức và hướng dẫn đăng ký sẽ được BTC cập nhật.")}</dd></div>
           </dl>

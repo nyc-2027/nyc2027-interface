@@ -16,31 +16,32 @@ export function servicesForMode(mode: TravelMode, selected: string[]) {
   const allowed = addonsForMode(mode).map(a => a.id);
   return [...new Set(selected.filter(id => allowed.includes(id)))];
 }
-export type Addon = { id: string; name: string; detail: string; price: number; category: 'transport' | 'stay' | 'experience'; day?: '15' | '16' | '17' };
+export type Addon = { id: string; name: string; detail: string; price: number; category: 'transport' | 'stay' | 'experience'; day?: '15' | '16' | '17'; available?: boolean };
 export const addons: Addon[] = [
   { id: 'bus', name: 'Xe khứ hồi', detail: 'Hà Nội – Ninh Bình – Hà Nội', price: 500000, category: 'transport' },
   { id: 'stay15', day: '15', name: 'Wyndham · Đêm 15/01', detail: '820.000đ/người · Phòng 2 người · Bao gồm ăn sáng', price: 820000, category: 'stay' },
   { id: 'stay16', day: '16', name: 'Wyndham · Đêm 16/01', detail: '920.000đ/người · Phòng 2 người · Bao gồm ăn sáng', price: 920000, category: 'stay' },
   { id: 'villa15', day: '15', name: 'Villa · Đêm 15/01', detail: '7.200.000đ/căn · 8 người · Bao gồm ăn sáng, bể bơi, phòng bếp, phòng sinh hoạt chung/phòng khách, khuôn viên vườn trước – sau', price: 7200000, category: 'stay' },
   { id: 'villa16', day: '16', name: 'Villa · Đêm 16/01', detail: '8.200.000đ/căn · 8 người · Bao gồm ăn sáng, bể bơi, phòng bếp, phòng sinh hoạt chung/phòng khách, khuôn viên vườn trước – sau', price: 8200000, category: 'stay' },
-  { id: 'tour15', day: '15', name: 'Tour · Chiều 15/01', detail: '13:00–17:00 · Hoa Lư – Tam Cốc', price: 700000, category: 'experience' },
-  { id: 'tour16', day: '16', name: 'Tour · Sáng 16/01', detail: '08:00–12:00 · Tam Cốc – Bích Động', price: 700000, category: 'experience' },
-  { id: 'tour17', day: '17', name: 'Tour · Sáng 17/01', detail: '08:00–12:00 · Bái Đính – Tràng An', price: 700000, category: 'experience' },
+  { id: 'tour15', day: '15', name: 'Tour Bái Đính – Tràng An · 15/01', detail: '13:00–17:00 · 700.000đ/người · Bao gồm phương tiện di chuyển, vé tham quan & trải nghiệm, bữa trưa đặc sản Ninh Bình', price: 700000, category: 'experience' },
+  { id: 'tour16', day: '16', name: 'Tour Cúc Phương · Sáng 16/01', detail: '08:30 · Vườn quốc gia Cúc Phương · 450.000đ/người · Bao gồm phương tiện di chuyển, vé tham quan & trải nghiệm, bữa trưa đặc sản Ninh Bình', price: 450000, category: 'experience' },
+  { id: 'tour17', day: '17', name: 'Tour · Sáng 17/01', detail: '08:00–12:00 · Bái Đính – Tràng An', price: 700000, category: 'experience', available: false },
   { id: 'mineral', name: 'Tắm khoáng nóng', detail: '150.000đ/người', price: 150000, category: 'experience' },
-  { id: 'pickleball', day: '17', name: 'Giải Pickleball giao hữu', detail: 'Sáng 17/01 · 500.000đ/người', price: 500000, category: 'experience' },
+  { id: 'pickleball', day: '17', name: 'Giải Pickleball giao hữu', detail: '08:00 ngày 17/01 · 500.000đ/người', price: 500000, category: 'experience' },
+  { id: 'jib', day: '17', name: 'Launching JIB & Global Citizens Awards', detail: '08:00–12:00 ngày 17/01 · Wyndham Grand Vedana · Miễn phí', price: 0, category: 'experience' },
   { id: 'ga01', day: '15', name: 'JCI Vietnam General Assembly 01', detail: 'Chiều 15/01 · Miễn phí', price: 0, category: 'experience' },
   { id: 'thanglong', day: '16', name: 'Inauguration Ceremony JCI Thanglong', detail: 'Từ 22:00 ngày 16/01 · Miễn phí', price: 0, category: 'experience' },
   { id: 'awards', day: '16', name: 'JCI Vietnam Awards', detail: 'Chiều 16/01 · Miễn phí', price: 0, category: 'experience' },
-  { id: 'golf', day: '17', name: 'Impactor Golf Cup', detail: 'Sáng 17/01 · 3.000.000đ/người', price: 3000000, category: 'experience' },
+  { id: 'golf', day: '15', name: 'Impactor Golf Cup', detail: '12:00 ngày 15/01 · Tràng An Golf & Resort · 3.000.000đ/người', price: 3000000, category: 'experience' },
 ];
-export function addonsForMode(mode: TravelMode) { return addons.filter(a => mode === 'group' || !['villa15', 'villa16'].includes(a.id)); }
+export function addonsForMode(mode: TravelMode) { return addons.filter(a => a.available !== false && (mode === 'group' || !['villa15', 'villa16'].includes(a.id))); }
 export function serviceQuantity(id: string, quantity: number) { return id.startsWith('villa') ? Math.ceil(quantity / 8) : quantity; }
 export function comboPrice(tier: Tier, member: MemberType) {
   return (tier === 'priority' ? 1950000 : 2200000) + (member === 'non-member' ? 100000 : 0);
 }
 export const EARLY_IMPACTOR_CREDIT = 699000;
 export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false) {
-  return Math.max(0, programPrice(tier, member, ticket) * quantity + addons.filter(a => selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - (earlyImpactor ? EARLY_IMPACTOR_CREDIT : 0));
+  return Math.max(0, programPrice(tier, member, ticket) * quantity + addons.filter(a => a.available !== false && selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - (earlyImpactor ? EARLY_IMPACTOR_CREDIT : 0));
 }
 export function currentTier(date = new Date(), ticket: ProgramTicket = 'combo'): Tier {
   const cutoff = ticket === 'culture' || ticket === 'gala' ? '2026-12-21T00:00:00+07:00' : '2026-12-26T00:00:00+07:00';

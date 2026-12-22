@@ -53,7 +53,7 @@ export default function EventAgenda() {
               <div className="program-panel-heading"><CalendarDays size={18} /><span>{selectedDay.date}.01.2027</span><p>{t('Giờ dự kiến · Giờ Việt Nam (UTC+7)')}</p></div>
               <div className="program-timeline" key={activeDay}>
                 {selectedDay.sessions.map(session => (
-                  <article className="program-session" key={session.time}>
+                  <article className="program-session" key={session.id}>
                     <time dateTime={['AM', 'PM'].includes(session.time) ? `2027-01-${selectedDay.date}` : `2027-01-${selectedDay.date}T${session.time}:00+07:00`}><Clock3 size={16} />{session.time === 'AM' ? (locale === 'en' ? 'Morning' : 'Sáng') : session.time === 'PM' ? (locale === 'en' ? 'Afternoon' : 'Chiều') : session.time}</time>
                     <div>
                       {session.module && <span className="program-module">{t('Đăng ký riêng')}</span>}

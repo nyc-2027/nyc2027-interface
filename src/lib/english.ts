@@ -90,7 +90,7 @@ export const english: Record<string, string> = {
   'Ai có thể tham dự NYC 2027?': 'Who can attend NYC 2027?',
   'Sự kiện chào đón hội viên JCI và khách chưa là hội viên. Các hạng đăng ký dành cho từng đối tượng được trình bày tại trang đăng ký tham dự.': 'The event welcomes JCI members and non-members. Visit the registration page for the packages available to you.',
   'Những hoạt động nào có trong chương trình?': 'What is in the program?',
-  'Hành trình gồm Đại hội thường niên JCI Vietnam, Culture Night, các lễ nhậm chức JCI Thăng Long và JCI Vietnam, JCI Vietnam Awards, giải golf, pickleball và tour di sản.': 'The program includes the JCI Vietnam General Assembly, Culture Night, JCI Thang Long and JCI Vietnam inauguration ceremonies, JCI Vietnam Awards, golf, pickleball and a heritage tour.',
+  'Hành trình gồm Đại hội thường niên JCI Vietnam, Culture Night, các lễ nhậm chức JCI Thăng Long và JCI Vietnam, JCI Vietnam Awards, golf, pickleball, tour Bái Đính – Tràng An, tour Cúc Phương và Launching JIB & Global Citizens Awards.': 'The program includes the JCI Vietnam General Assembly, Culture Night, JCI Thang Long and JCI Vietnam inauguration ceremonies, JCI Vietnam Awards, golf, pickleball, Bai Dinh – Trang An and Cuc Phuong tours, and Launching JIB & Global Citizens Awards.',
   'Có xe đưa đón từ Hà Nội không?': 'Are return transfers from Hanoi available?',
   'Có dịch vụ xe khứ hồi Hà Nội – Ninh Bình. Đoàn khởi hành lúc 09:00 ngày 15/01 và trở về lúc 14:00 ngày 17/01. Điểm đón cụ thể sẽ được BTC thông báo.': 'Yes. Hanoi – Ninh Binh return transfers depart at 09:00 on 15 January and return at 14:00 on 17 January. The COC will confirm the pickup location.',
   'Tôi đăng ký tham dự như thế nào?': 'How do I register?',

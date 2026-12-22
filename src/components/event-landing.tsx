@@ -18,7 +18,7 @@ import EventExperiences from './event-experiences';
 const faqs = [
   ['NYC 2027 diễn ra ở đâu và khi nào?', 'New Year Convention 2027 diễn ra từ ngày 15 đến 17/01/2027 tại Wyndham Grand Vedana, Ninh Bình. Lịch trình dự kiến có thể điều chỉnh theo thông báo của Ban tổ chức.'],
   ['Ai có thể tham dự NYC 2027?', 'Sự kiện chào đón hội viên JCI và khách chưa là hội viên. Các hạng đăng ký dành cho từng đối tượng được trình bày tại trang đăng ký tham dự.'],
-  ['Những hoạt động nào có trong chương trình?', 'Hành trình gồm Đại hội thường niên JCI Vietnam, Culture Night, các lễ nhậm chức JCI Thăng Long và JCI Vietnam, JCI Vietnam Awards, giải golf, pickleball và tour di sản.'],
+  ['Những hoạt động nào có trong chương trình?', 'Hành trình gồm Đại hội thường niên JCI Vietnam, Culture Night, các lễ nhậm chức JCI Thăng Long và JCI Vietnam, JCI Vietnam Awards, golf, pickleball, tour Bái Đính – Tràng An, tour Cúc Phương và Launching JIB & Global Citizens Awards.'],
   ['Có xe đưa đón từ Hà Nội không?', 'Có dịch vụ xe khứ hồi Hà Nội – Ninh Bình. Đoàn khởi hành lúc 09:00 ngày 15/01 và trở về lúc 14:00 ngày 17/01. Điểm đón cụ thể sẽ được BTC thông báo.'],
   ['Tôi đăng ký tham dự như thế nào?', 'Nhấn Đăng ký tham dự để sang trang đăng ký riêng, chọn combo và các dịch vụ phù hợp, sau đó điền thông tin người tham dự.'],
 ];

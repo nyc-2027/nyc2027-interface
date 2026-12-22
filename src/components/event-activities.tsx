@@ -1,16 +1,16 @@
 'use client';
 
-import { program } from '@/lib/agenda';
+import { programSession } from '@/lib/agenda';
 import { Sparkles } from './icon';
 import { useLocale } from './locale-provider';
 
 export default function EventActivities() {
   const { locale, t } = useLocale();
   const activities = [
-    { day: '15/01', session: program[0].sessions[0] },
-    { day: '15/01', session: program[0].sessions[1] },
-    { day: '16/01', session: program[1].sessions[2] },
-    { day: '16/01', session: program[1].sessions[3] },
+    { day: '15/01', session: programSession('ga01') },
+    { day: '15/01', session: programSession('golf') },
+    { day: '16/01', session: programSession('inauguration') },
+    { day: '16/01', session: programSession('gala') },
   ];
   return (
     <section className="section activities-section" id="hoat-dong">

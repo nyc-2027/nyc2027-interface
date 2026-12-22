@@ -1,8 +1,9 @@
 export const indicativeUsdRate = 26000;
 export const internationalGolfPriceUsd = 120;
 export const internationalAddons = [
-  { id: 'pickleball', name: 'Pickleball', price: 20 },
-  { id: 'afterparty', name: 'After party', price: 60 },
+  { id: 'pickleball', name: 'Pickleball', price: 20, detail: '08:00, 17 January 2027' },
+  { id: 'afterparty', name: 'After party', price: 60, detail: 'From 22:00, 16 January 2027' },
+  { id: 'jib', name: 'Launching JIB & Global Citizens Awards', price: 0, detail: '08:00–12:00, 17 January 2027 · Wyndham Grand Vedana' },
 ] as const;
 export const internationalPackages = [
   { id: 'delegate', name: 'Delegate Package', price: 295 },

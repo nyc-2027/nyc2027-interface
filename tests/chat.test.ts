@@ -12,7 +12,10 @@ test('chat rejects oversized histories, invalid roles and empty questions', () =
 test('event context includes current ticket prices, revised golf date and support contact', () => {
   const context = eventChatContext('vi');
   assert.ok(context.includes('0941752949'));
-  assert.ok(context.includes('Chiều 15/01'));
+  assert.ok(context.includes('12:00 ngày 15/01/2027'));
+  assert.ok(context.includes('450000'));
+  assert.ok(context.includes('Launching JIB & Global Citizens Awards'));
+  assert.ok(context.includes('Heritage Tour sáng 17/01 chưa triển khai'));
   assert.ok(context.includes('1050000'));
   assert.ok(context.includes('Combo Priority through 25/12/2026'));
   assert.ok(context.includes('Impactor from 26/12/2026'));

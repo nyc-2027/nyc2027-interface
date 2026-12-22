@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import { buildRegistration } from '../src/lib/registration-server';
 import { calculateTotal, currentTier, programPrice } from '../src/lib/event';
 const details = { name: 'Test Delegate', email: 'delegate@example.com', phone: '0901234567', member: 'member', chapter: 'JCI Hà Nội', travelMode: 'individual', addons: [], total: 1, status: 'confirmed', id: 'forged' };
+test('revised tours and free JIB are priced on the server; Heritage Tour is not sold',()=>{
+  const booking=buildRegistration({...details,programTicket:'none',travelMode:'group',quantity:4,addons:['tour15','tour16','jib']});
+  assert.equal(booking.order.total,4600000);
+  assert.equal(booking.payment.amount,4600000);
+  assert.deepEqual(booking.order.addons,['tour15','tour16','jib']);
+  assert.throws(()=>buildRegistration({...details,addons:['tour17']}),/Invalid services/);
+  const international=buildRegistration({...details,currency:'USD',country:'Singapore',internationalPackageId:'delegate',addons:['jib']});
+  assert.equal(international.order.total,295);
+  assert.deepEqual(international.order.addons,['jib']);
+});
 
 test('Early Impactor is persisted and deducts 699k once per order with matching QR amount', () => {
   for (const quantity of [1, 8]) {
