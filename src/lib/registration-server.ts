@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { addons, calculateTotal, currentTier, servicesForMode, type Order, type ProgramTicket } from './event';
 import { internationalPackages, internationalGolfPriceUsd, internationalAddons } from './international';
 import { jciChapters } from './chapters';
+import { validateTransfers } from './transfers';
 
 export function digest(token: string) { return createHash('sha256').update(token).digest('hex'); }
 export async function supabase(path: string, init: RequestInit = {}) {
@@ -26,6 +27,8 @@ export function buildRegistration(input: Record<string, unknown>) {
   if (!Array.isArray(input.addons) || input.addons.some(id => typeof id !== 'string' || !addons.some(a => a.id === id && a.available !== false) && !(input.currency === 'USD' && internationalAddons.some(a => a.id === id)))) throw new Error('Invalid services');
   const selected = input.currency === 'USD' ? [...new Set(input.addons as string[])] : servicesForMode(travelMode, input.addons);
   const international = input.currency === 'USD';
+  const transfers = validateTransfers(input.transfers);
+  if (transfers.length && !international && !selected.includes('bus')) throw new Error('Transfer requires bus service');
   if (input.earlyImpactor !== undefined && typeof input.earlyImpactor !== 'boolean') throw new Error('Invalid Early Impactor selection');
   if (international && input.earlyImpactor === true) throw new Error('Early Impactor applies to domestic registrations only');
   const earlyImpactor = !international && input.earlyImpactor === true;
@@ -50,6 +53,7 @@ export function buildRegistration(input: Record<string, unknown>) {
   const extrasUsd = internationalAddons.filter(item => selected.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
   const total = international ? Math.round((pack!.price + extrasUsd + golfUsd) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket, earlyImpactor);
   const order: Order = { earlyImpactor, programTicket: international ? undefined : programTicket as ProgramTicket, handicap, quantity, id: `NYC27-${randomBytes(8).toString('hex').toUpperCase()}`, name: text('name', 120, true), email, phone: text('phone', 30, true), chapter, country, note: text('note', 1000), member, tier, travelMode, addons: selected, total, currency: international ? 'USD' : 'VND', ...(international ? { internationalPackageId: pack!.id } : {}), status: 'pending', createdAt: new Date().toISOString() };
+  order.transfers = transfers;
   const amount = international ? Math.round((pack!.price + extrasUsd + golfUsd) * rate) : total;
   // Use only the final name word; bank references are uppercase, without accents.
   const givenName = order.name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase().match(/[A-Z]+/g)?.at(-1) || 'KHACH';

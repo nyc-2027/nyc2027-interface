@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     const context = eventChatContext(locale);
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: context }] }, contents: messages.map(m => ({ role: m.role, parts: [{ text: m.text }] })), generationConfig: { temperature: 0, maxOutputTokens: 512, responseMimeType: 'application/json', responseJsonSchema: chatResponseSchema, thinkingConfig: model.startsWith('gemini-2.5') ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' } } }),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: context }] }, contents: messages.map(m => ({ role: m.role, parts: [{ text: m.text }] })), generationConfig: { temperature: 0, maxOutputTokens: 768, responseMimeType: 'application/json', responseJsonSchema: chatResponseSchema, thinkingConfig: model.startsWith('gemini-2.5') ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' } } }),
     });
     if (!response.ok) return Response.json({ error: response.status === 429 ? 'limit' : 'unavailable' }, { status: response.status === 429 ? 429 : 503, headers });
     const result = await response.json();

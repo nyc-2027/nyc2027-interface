@@ -20,6 +20,10 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('Combo Priority through 25/12/2026'));
   assert.ok(context.includes('Impactor from 26/12/2026'));
   assert.ok(context.includes('500000'));
+  assert.ok(context.includes('status=quote'));
+  assert.ok(context.includes('NEVER halve the round-trip fare'));
+  assert.ok(context.includes('09:30–10:00'));
+  assert.ok(!context.includes('Do not perform large booking calculations'));
   assert.ok(context.length < 11000);
   for (const locale of ['vi', 'en'] as const) {
     const prompt = eventChatContext(locale);

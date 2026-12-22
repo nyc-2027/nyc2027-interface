@@ -48,6 +48,7 @@ export function currentTier(date = new Date(), ticket: ProgramTicket = 'combo'):
   return date.getTime() < Date.parse(cutoff) ? 'priority' : 'impactor';
 }
 export type Order = {
+  transfers?: string[];
   earlyImpactor?: boolean;
   programTicket?: ProgramTicket;
   handicap?: string;

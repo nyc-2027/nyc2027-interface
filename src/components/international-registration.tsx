@@ -1,4 +1,6 @@
 'use client';
+import TransferPicker from './transfer-picker';
+import { transferLabels } from '@/lib/transfers';
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { register, restoreBooking, type Booking } from '@/lib/registration-client';
@@ -15,6 +17,7 @@ export default function InternationalRegistration() {
   const selectedPackage = internationalPackages.find(item => item.id === packageId)!;
   const [golf, setGolf] = useState(false);
   const [extras, setExtras] = useState<string[]>([]);
+  const [transfers, setTransfers] = useState<string[]>([]);
   const extrasUsd = internationalAddons.filter(item => extras.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
   const extrasLabel = internationalAddons.filter(item => extras.includes(item.id)).map(item => item.name).join(' + ');
   const golfPrice = internationalGolfPriceUsd;
@@ -31,6 +34,7 @@ export default function InternationalRegistration() {
       name: String(form.get('name') ?? '').trim(), email: String(form.get('email') ?? '').trim(),
       phone: String(form.get('phone') ?? '').trim(), chapter: String(form.get('chapter') ?? '').trim(),
       note: String(form.get('note') ?? '').trim(), country: String(form.get('country') ?? '').trim(),
+      transfers,
       tier: currentTier(), member: 'non-member', travelMode: 'group', addons: [...(golf ? ['golf'] : []), ...extras], currency: 'USD',
       handicap: golf ? String(form.get('handicap') ?? '') : undefined,
       internationalPackageId: packageId, total: displayTotal, status: 'pending', createdAt: new Date().toISOString(),
@@ -63,7 +67,7 @@ export default function InternationalRegistration() {
         <h3 className="cart-section-title">Optional experiences</h3>
         {internationalAddons.map(item => <label className="cart-addon" key={item.id}><input type="checkbox" checked={extras.includes(item.id)} onChange={e => setExtras(previous => e.target.checked ? [...previous, item.id] : previous.filter(id => id !== item.id))} /><span>{item.name}<small>{item.detail}</small></span><strong className="addon-price">{item.price===0?'Free':`${usd(item.price)} USD`}<small>/ person</small></strong></label>)}
         <label className="cart-addon"><input type="checkbox" checked={golf} onChange={e => setGolf(e.target.checked)} /><span>Golf Tournament<small>12:00 · 15 January 2027 · Tràng An Golf & Resort</small></span><strong className="addon-price">{usd(golfPrice)} USD<small>/ person</small></strong></label>
-        <div className="international-terms"><h3>Before you book</h3><ul><li>Airport transfers operate on the COC group schedule.</li><li>Flights, extra nights, single-room upgrades and private transfers outside the group schedule are not included.</li><li>No lunch on 17 January.</li></ul><p>USD converted at the current exchange rate</p></div>
+        <TransferPicker en value={transfers} onChange={setTransfers}/><div className="international-terms"><h3>Before you book</h3><ul><li>Airport transfers operate on the COC group schedule.</li><li>Flights, extra nights, single-room upgrades and private transfers outside the group schedule are not included.</li><li>No lunch on 17 January.</li></ul><p>USD converted at the current exchange rate</p></div>
         <div className="cart-total"><span>{selectedPackage.name}<small>01 delegate · Twin sharing{golf ? ' · Golf included' : ''}{extrasLabel ? ' · ' + extrasLabel : ''}</small></span><strong>{usd(displayTotal)} USD</strong></div>
 
         <button className="button navy full" onClick={() => setStep(1)}>Continue to delegate details</button>
@@ -89,7 +93,7 @@ export default function InternationalRegistration() {
         <dl className="experience-details">
           <div><dt>Registration ID</dt><dd>{booking.order.id}</dd></div>
           <div><dt>Package</dt><dd>{internationalPackages.find(item => item.id === booking.order.internationalPackageId)?.name}{booking.order.addons.includes('golf') ? ' + Golf' : ''}{internationalAddons.filter(item => booking.order.addons.includes(item.id)).map(item => ' + ' + item.name).join('')}</dd></div>
-          <div><dt>Email</dt><dd>{booking.order.email}</dd></div>
+          <div><dt>Email</dt><dd>{booking.order.email}</dd></div>{transferLabels(booking.order.transfers,true).map(label => <div key={label}><dt>Transfer</dt><dd>{label}</dd></div>)}
           <div><dt>Total</dt><dd>{usd(booking.order.total)} USD</dd></div>
         </dl>
         <p>Payment has not been confirmed. For payment arrangements or assistance, please contact the COC at <a href="tel:+84941752949">+84 941 752 949</a> (Đỗ Diệu Linh).</p>

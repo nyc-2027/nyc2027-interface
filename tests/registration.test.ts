@@ -3,6 +3,22 @@ import assert from 'node:assert/strict';
 import { buildRegistration } from '../src/lib/registration-server';
 import { calculateTotal, currentTier, programPrice } from '../src/lib/event';
 const details = { name: 'Test Delegate', email: 'delegate@example.com', phone: '0901234567', member: 'member', chapter: 'JCI Hà Nội', travelMode: 'individual', addons: [], total: 1, status: 'confirmed', id: 'forged' };
+
+test('transfer choices persist in order JSON without affecting price and reject invalid directions', () => {
+  const selected = ['17-city-1500','15-airport-1000'];
+  const booking = buildRegistration({...details,addons:['bus'],transfers:selected});
+  assert.deepEqual(booking.order.transfers,['15-airport-1000','17-city-1500']);
+  assert.equal(booking.order.total,buildRegistration({...details,addons:['bus']}).order.total);
+  assert.deepEqual(JSON.parse(JSON.stringify(booking.order)).transfers,booking.order.transfers);
+  assert.throws(()=>buildRegistration({...details,transfers:selected}),/requires bus/);
+  for (const transfers of [['15-airport-1000','15-city-0930'],['17-city-1500','17-city-1500'],['forged'],null,'15-airport-1000']) {
+    assert.throws(()=>buildRegistration({...details,addons:['bus'],transfers}),/transfer/i);
+  }
+  const en=buildRegistration({...details,currency:'USD',country:'Singapore',internationalPackageId:'delegate',transfers:selected});
+  assert.equal(en.order.total,295);
+  assert.equal(en.order.transfers?.length,2);
+  assert.deepEqual(buildRegistration(details).order.transfers,[]);
+});
 test('revised tours and free JIB are priced on the server; Heritage Tour is not sold',()=>{
   const booking=buildRegistration({...details,programTicket:'none',travelMode:'group',quantity:4,addons:['tour15','tour16','jib']});
   assert.equal(booking.order.total,4600000);

@@ -12,6 +12,14 @@ test('sheet row preserves text, current payment status and EN extras without tok
  assert.equal(cells[17],'Có');assert.ok(!JSON.stringify(cells).includes('private/receipt.png'));
  assert.equal(cells[12],495);assert.equal(cells[13],'USD');
 });
+
+test('sheets retain chosen transfer routes without changing existing column positions',()=>{
+ const cells=registrationSheetRow({...row,order_data:{...row.order_data,transfers:['15-city-0930','17-airport-1500']}});
+ assert.match(String(cells[10]),/09:30–10:00/);
+ assert.match(String(cells[10]),/Nhà hát Lớn Hà Nội/);
+ assert.match(String(cells[10]),/17\/01\/2027 · 15:00/);
+ assert.equal(cells.length,sheetHeaders.length);
+});
 test('upsert finds moved IDs and reuses rows after an ambiguous successful write instead of duplicating',()=>{
  const old={...row,id:'NYC27-AAAAAAAAAAAAAAAA'};
  const first=planSheetWrite("BTC's Sheet",sheetHeaders,[[old.id]], [row]);

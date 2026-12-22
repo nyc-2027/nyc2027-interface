@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useSearchParams } from 'next/navigation';
-import { jciChapters } from '@/lib/chapters';
+import ChapterSelect from './chapter-select';
 import { gameRequest, type GameState, type GameBoard, type GameChallenge } from '@/lib/game-types';
 import { LocalizedLink as Link, useLocale } from './locale-provider';
 import GameChallengePanel from './game-challenge';
@@ -22,6 +22,7 @@ export default function ImpactorGame() {
   const { locale } = useLocale(); const en=locale==='en';
   const [state,setState]=useState<GameState|null>(null); const [loading,setLoading]=useState(true);
   const [auth,setAuth]=useState<'login'|'register'>('register'); const [busy,setBusy]=useState(false); const [error,setError]=useState('');
+  const [chapter,setChapter]=useState('');
   const [tab,setTab]=useGameTab(playerGameTabs,'passport'); const [filter,setFilter]=useState('all');
   const params=useSearchParams();
   const selected=tab==='tasks'?state?.challenges.find(ch=>ch.id===params.get('challenge'))??null:null;
@@ -104,7 +105,7 @@ export default function ImpactorGame() {
         <section className="game-entry-story"><span className="game-kicker">15–17.01.2027 · Ninh Bình</span><h1>The Impactor<br/>Challenge</h1><p>{en?'Every encounter can become a connection. Every action leaves an impact.':'Mỗi cuộc gặp mở ra một kết nối. Mỗi hành động để lại một tác động.'}</p><div className="game-entry-location"><span>Ninh Bình</span><p>Leading for Impact</p></div><div className="game-entry-score"><strong>750<small>XP</small></strong><p>{en?'12 challenges. Your own impact journey.':'12 thử thách. Một hành trình tạo tác động của riêng bạn.'}</p></div><p className="game-muted">{en?'50 activation XP + 500 regular XP + 200 Legendary XP. Free game account; no event order or OTP required. On-site challenges require COC check-in.':'50 XP kích hoạt + 500 XP thường + 200 XP Legendary. Tự đăng ký miễn phí, không cần đơn tham dự hay OTP. Cần BTC check-in để làm nhiệm vụ tại sự kiện.'}</p></section>
         <section className="game-auth"><div className="game-auth-tabs"><button aria-pressed={auth==='register'} onClick={()=>setAuth('register')}>{en?'Create Passport':'Tạo Passport'}</button><button aria-pressed={auth==='login'} onClick={()=>setAuth('login')}>{en?'Sign in':'Đăng nhập'}</button></div><h2>{auth==='register'?(en?'Your journey starts here.':'Hành trình bắt đầu từ bạn.'):(en?'Welcome back.':'Chào mừng bạn trở lại.')}</h2>
           <form onSubmit={e=>{e.preventDefault();void authenticate(e.currentTarget);}}>
-            {auth==='register'&&<><label>{en?'Full name':'Họ và tên'}<input name="name" required minLength={2} maxLength={120} autoComplete="name"/></label><label>Chapter / {en?'Organisation':'Đơn vị'}<select name="chapter" required defaultValue=""><option value="" disabled>{en?'Choose Chapter':'Chọn Chapter'}</option>{[...jciChapters,'Khách / Guest'].map(ch=><option key={ch}>{ch}</option>)}</select></label></>}
+            {auth==='register'&&<><label>{en?'Full name':'Họ và tên'}<input name="name" required minLength={2} maxLength={120} autoComplete="name"/></label><label>Chapter / {en?'Organisation':'Đơn vị'}<ChapterSelect name="chapter" required en={en} guest value={chapter} onChange={setChapter}/></label></>}
             <label>{en?'Email or phone number':'Email hoặc số điện thoại'}<input name="contact" autoComplete="username" required maxLength={180} placeholder={en?'Email or +84…':'Email hoặc 09…'}/></label>
             <label>{en?'Password · at least 8 characters':'Mật khẩu · tối thiểu 8 ký tự'}<input type="password" name="password" minLength={8} maxLength={128} required autoComplete={auth==='register'?'new-password':'current-password'}/></label>
             {auth==='register'&&<label className="game-check"><input name="consent" type="checkbox" required/>{en?'I accept the game rules and agree to store my game activity. My name, Chapter and score appear on the player leaderboard.':'Tôi đồng ý thể lệ và lưu hoạt động game. Tên, Chapter và điểm sẽ hiển thị trên bảng xếp hạng người chơi.'}</label>}

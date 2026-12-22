@@ -1,1 +1,6 @@
-export const jciChapters = ['JCI Hội An', 'JCI Trevi', 'JCI Cần Thơ', 'JCI Bình Thuận', 'JCI Central Saigon', 'JCI Đà Lạt', 'JCI Đà Nẵng', 'JCI East Saigon', 'JCI Grace', 'JCI Green', 'JCI Hà Nội', 'JCI Hải Phòng', 'JCI Huế', 'JCI Khánh Hoà', 'JCI South Saigon', 'JCI Thăng Long', 'JCI Wonder Woman', 'Junior', 'Senator'].sort((a, b) => a.localeCompare(b, 'vi'));
+// Founding order supplied by the COC; retain existing values for saved registrations.
+export const jciChapters = ['JCI East Saigon', 'JCI South Saigon', 'JCI Central Saigon', 'JCI Hà Nội', 'JCI Khánh Hoà', 'JCI Đà Nẵng', 'JCI Đà Lạt', 'JCI Hải Phòng', 'JCI Thăng Long', 'JCI Huế', 'JCI Bình Thuận', 'JCI Wonder Woman', 'JCI Grace', 'JCI Cần Thơ', 'JCI Trevi', 'JCI Hội An', 'JCI Green', 'Junior', 'Senator'];
+export function filterChapters(options:readonly string[],query:string) {
+  const normalize=(text:string)=>text.normalize('NFD').replace(/\p{M}/gu,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const needle=normalize(query);return options.filter(chapter=>normalize(chapter).includes(needle));
+}

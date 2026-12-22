@@ -1,6 +1,7 @@
 import { EARLY_IMPACTOR_CREDIT, addons, programTicketLabel } from './event';
 import { internationalAddons } from './international';
 import type { AdminRegistration } from './admin-registrations';
+import { transferLabels } from './transfers';
 
 export const sheetHeaders = ['Mã đăng ký','Ngày đăng ký (giờ VN)','Người đại diện','Email','Điện thoại','Chapter / Đơn vị','Quốc gia','Hình thức','Số vé','Vé chương trình','Dịch vụ đã chọn','Handicap','Giá trị đăng ký','Tiền tệ','Số tiền chuyển (VND)','Nội dung chuyển khoản','Trạng thái','Có ảnh chuyển khoản','Ghi chú','Đối tượng','Ngày báo chuyển khoản (giờ VN)','Early Impactor','Khấu trừ Early Impactor (VND)'];
 export const sheetLastColumn = 'W';
@@ -8,6 +9,7 @@ const date = (value: string | null) => value ? new Date(value).toLocaleString('v
 export function registrationSheetRow(row: AdminRegistration): (string | number)[] {
  const o=row.order_data;
  const services=o.addons.map(id => (o.currency==='USD' ? internationalAddons.find(a=>a.id===id)?.name : undefined) || addons.find(a=>a.id===id)?.name || id);
+ services.push(...transferLabels(o.transfers).map(label => `Chuyến xe: ${label}`));
  return [row.id,date(row.created_at),o.name,o.email,o.phone,o.chapter||'',o.country||'',o.currency==='USD'?'Quốc tế':o.travelMode==='group'?'Theo đoàn':'Cá nhân',o.quantity??1,programTicketLabel(o),services.join('; '),o.handicap||'',o.total,o.currency||'VND',row.payment_data.amount,row.payment_data.transferContent,{pending:'Chờ thanh toán',reported:'Chờ đối soát',confirmed:'Đã xác nhận'}[row.status],row.receipt_path?'Có':'Không',o.note||'',o.member==='member'?'JCI Member':'Non-member',date(row.reported_at),o.earlyImpactor?'Có':'Không',o.earlyImpactor?EARLY_IMPACTOR_CREDIT:0];
 }
 export function sheetRange(tab: string, cells: string) { return `'${tab.replace(/'/g,"''")}'!${cells}`; }

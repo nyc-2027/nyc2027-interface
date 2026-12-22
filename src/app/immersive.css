@@ -211,6 +211,8 @@
 .chat-markdown a { color: #087da5; text-decoration: underline; }
 .chat-markdown pre { white-space: pre-wrap; }
 .chat-markdown table { border-collapse: collapse; width: 100%; font-size: 11px; }
+.chat-markdown { min-width: 0; max-width: 100%; overflow-x: auto; }
+.chat-markdown table th:not(:first-child), .chat-markdown table td:not(:first-child) { text-align: right; white-space: nowrap; }
 .chat-markdown th, .chat-markdown td { padding: 5px; border: 1px solid #dccdd3; }
 .chat-markdown blockquote { margin: 10px 0; padding-left: 10px; border-left: 2px solid #b96f8b; }
 .event-chatbot { display: flex; flex-direction: column; width: min(410px, calc(100vw - 30px)); height: min(620px, calc(100dvh - 110px)); max-height: calc(100dvh - 110px); background: #fff; color: #30202a; overflow: hidden; }

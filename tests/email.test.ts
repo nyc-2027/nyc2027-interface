@@ -16,6 +16,16 @@ test('registration email escapes guest input and explicitly leaves payment uncon
   assert.ok(email.text.includes('chưa được xác nhận'));
   assert.ok(email.text.includes(payload.payment.transferContent));
 });
+
+test('selected transfers appear in both email formats and languages', () => {
+  const selected={...payload,order:{...payload.order,transfers:['15-airport-1000','17-city-1500']}};
+  for(const kind of ['registered','confirmed','reminder'] as const){
+    const vi=confirmationEmail(selected,kind);
+    for(const body of [vi.text,vi.html]){assert.match(body,/10:00/);assert.match(body,/15:00/);assert.match(body,/Nhà hát Lớn Hà Nội/);}
+    const en=confirmationEmail({...selected,order:{...selected.order,currency:'USD'}},kind);
+    assert.match(en.html,/Hanoi Opera House/);assert.match(en.text,/Noi Bai International Airport/);
+  }
+});
 test('single-night tickets are named correctly in email', () => {
   const email = confirmationEmail({ ...payload, order: { ...payload.order, programTicket: 'culture' } }, 'registered');
   assert.ok(email.html.includes('Culture Night · 15/01'));
