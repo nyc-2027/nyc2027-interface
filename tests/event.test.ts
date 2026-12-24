@@ -1,8 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, programPrice, servicesForMode, orderMoney, confirmedRevenue, type Order, type ProgramTicket } from '../src/lib/event';
+import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, programPrice, programTicketLabel, servicesForMode, orderMoney, confirmedRevenue, type Order, type ProgramTicket } from '../src/lib/event';
 import { internationalPackages, indicativeUsdRate } from '../src/lib/international';
 import { program, programSession } from '../src/lib/agenda';
+
+test('Early Impactor prices have no non-member surcharge and subtract the deposit once', () => {
+  for (const member of ['member', 'non-member'] as const) {
+    assert.equal(comboPrice('early', member), 1800000);
+    assert.equal(programPrice('early', member, 'culture'), 850000);
+    assert.equal(programPrice('early', member, 'gala'), 950000);
+    assert.equal(programPrice('early', member, 'none'), 0);
+    assert.equal(calculateTotal('early', member, [], 1, 'combo', true), 1101000);
+    assert.equal(calculateTotal('priority', member, [], 1, 'culture', true), 151000);
+    assert.equal(calculateTotal('impactor', member, [], 1, 'gala', true), 251000);
+    assert.equal(calculateTotal('early', member, ['bus'], 8), 17701000);
+    assert.equal(calculateTotal('early', member, [], 1, 'none'), 0);
+  }
+  assert.match(programTicketLabel({ tier: 'early', programTicket: 'culture' }), /Early Impactor/);
+});
 
 test('combo prices include a 100k non-member surcharge for both tiers', () => {
   assert.equal(comboPrice('priority', 'member'), 1950000);
@@ -25,10 +40,12 @@ test('Priority includes all of December 25 and switches at midnight Vietnam time
   assert.equal(comboPrice(currentTier(new Date('2026-12-26T00:00:00+07:00')),'member'),2200000);
   assert.equal(comboPrice(currentTier(new Date('2026-12-25T23:59:59.999+07:00')),'non-member'),2050000);
   assert.equal(comboPrice(currentTier(new Date('2026-12-26T00:00:00+07:00')),'non-member'),2300000);
-  assert.equal(currentTier(new Date('2026-12-21T00:00:00+07:00'),'culture'),'impactor');
-  assert.equal(currentTier(new Date('2026-12-25T23:59:59+07:00'),'gala'),'impactor');
+  for (const ticket of ['none', 'combo', 'culture', 'gala'] as ProgramTicket[]) {
+    assert.equal(currentTier(new Date('2026-12-25T23:59:59.999+07:00'),ticket),'priority');
+    assert.equal(currentTier(new Date('2026-12-26T00:00:00+07:00'),ticket),'impactor');
+  }
 });
-test('each ticket retains its own price while combo and single-night tiers differ',()=>{
+test('each ticket retains its own price across the shared tier cutoff',()=>{
   const date=new Date('2026-12-23T10:00:00+07:00');
   const tickets:ProgramTicket[]=['none','combo','culture','gala'];
   for(const selected of tickets){

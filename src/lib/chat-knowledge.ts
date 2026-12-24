@@ -11,7 +11,7 @@ Chỉ cung cấp một link đăng ký theo ngôn ngữ câu hỏi: tiếng Vi�
 Liên hệ BTC: 0941752949 — Đỗ Diệu Linh.
 Địa điểm: Wyndham Grand Vedana Ninh Bình. Sự kiện 15–17/01/2027.
 Lịch xe đón/tiễn theo bảng khuyến nghị của BTC trong context; giá xe khứ hồi Hà Nội – Ninh Bình 500000 VND/người, chưa có giá xe một chiều.
-Early Impactor đã đăng ký trước: khấu trừ 699000 VND một lần cho cả đơn trong nước, không nhân số vé, tối thiểu còn lại 0đ. Cọc khách nêu đã gồm khoản này, không trừ hai lần. Chỉ là dự toán, BTC cần đối soát.
+Early Impactor đã đăng ký trước đều là JCI Member, không có giá non-member. Giá trước khấu trừ: combo 1800000 VND/người, Culture Night 850000 VND/người, Gala Night 950000 VND/người. Chọn Early ở bước đầu form; khấu trừ 699000 VND một lần cho cả đơn trong nước, không nhân số vé, tối thiểu còn lại 0đ. Cọc khách nêu đã gồm khoản này, không trừ hai lần. Chỉ là dự toán, BTC cần đối soát.
 Combo gồm Culture Night 15/01 và Gala Night 16/01, tiệc tối mỗi đêm và quà tặng.
 Vé lẻ gồm chương trình và tiệc tối tương ứng. Vé không gồm ăn sáng, ăn trưa, lưu trú, xe, tour, golf hay dịch vụ thêm. Dịch vụ khách sạn riêng có bao gồm ăn sáng.
 Lưu trú: khách sạn 820000 VND/người đêm 15, 920000 VND/người đêm 16; phòng 2 người.

@@ -10,10 +10,11 @@ export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=n
  if(!['VND','USD'].includes(q.currency)||!['member','non-member','unknown'].includes(q.member)||(q.language!==undefined&&!['vi','en'].includes(q.language))||!Number.isSafeInteger(q.deposit)||q.deposit<0||q.deposit>1e10||!Array.isArray(q.items)||!q.items.length||q.items.length>12)return null;
  const en=(q.language||fallbackLocale)==='en';const format=q.currency==='USD'?usd:money;
  if(q.earlyImpactor!==undefined&&typeof q.earlyImpactor!=='boolean')return null;
- if(q.member==='unknown')return en?'Are you a **JCI Member** or **Non-member**? Please confirm so I can calculate the correct price.':'Bạn là **JCI Member** hay **Non-member**? Bạn xác nhận giúp mình để mình tính đúng giá nhé.';
+ const early=q.currency==='VND'&&q.earlyImpactor===true;
+ if(q.member==='unknown'&&!early)return en?'Are you a **JCI Member** or **Non-member**? Please confirm so I can calculate the correct price.':'Bạn là **JCI Member** hay **Non-member**? Bạn xác nhận giúp mình để mình tính đúng giá nhé.';
  const earlyCredit=q.currency==='VND'&&q.earlyImpactor===true&&q.deposit===0;
  const credit=earlyCredit?EARLY_IMPACTOR_CREDIT:q.deposit;
- const tickets=['combo','culture','gala','none'];const members=[q.member] as const;
+ const tickets=['combo','culture','gala','none'];const members=[early?'member':q.member] as ('member'|'non-member')[];
  const unknown=new Set<string>();const lines:{label:string;prices:number[]}[]=[];
  for(const item of q.items){
   if(!item||!quoteItemIds.includes(item.id)||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000||!['person','room','villa'].includes(item.unit))return null;
@@ -25,7 +26,7 @@ export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=n
   let prices:number[];
   if(q.currency==='VND'&&tickets.includes(item.id)){
    label=en?({combo:'Culture Night + Gala Night',culture:'Culture Night',gala:'Gala Night',none:'No program ticket'}[item.id as ProgramTicket]):programTicketNames[item.id as ProgramTicket];
-   prices=members.map(member=>programPrice(currentTier(date,item.id as ProgramTicket),member,item.id as ProgramTicket)*count);
+   prices=members.map(member=>programPrice(early?'early':currentTier(date,item.id as ProgramTicket),member,item.id as ProgramTicket)*count);
   } else if(q.currency==='VND'&&addon){prices=members.map(()=>addon.price*count);}
   else if(q.currency==='USD'&&(pack||extra||item.id==='golf')){prices=members.map(()=>(pack?.price??extra?.price??internationalGolfPriceUsd)*count);}
   else{unknown.add(item.id==='bus_oneway'?(en?'One-way transfer':'Xe một chiều'):(en?'Unpublished service price':'Dịch vụ chưa có giá công bố'));continue;}

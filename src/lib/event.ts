@@ -1,16 +1,18 @@
 export const money = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
 export type MemberType = 'member' | 'non-member';
-export type Tier = 'priority' | 'impactor';
+export type Tier = 'early' | 'priority' | 'impactor';
+export const tierNames = { early: 'Early Impactor', priority: 'Priority Impactor', impactor: 'Impactor' };
 export type TravelMode = 'group' | 'individual';
 export type ProgramTicket = 'combo' | 'culture' | 'gala' | 'none';
 export const programTicketNames = { none: 'Không tham gia Culture Night / Gala Night', combo: 'Combo Culture Night + Gala Night', culture: 'Culture Night · 15/01', gala: 'Gala Night · 16/01' };
 export function programPrice(tier: Tier, member: MemberType, ticket: ProgramTicket = 'combo') {
   if (ticket === 'none') return 0;
   if (ticket === 'combo') return comboPrice(tier, member);
+  if (tier === 'early') return ticket === 'culture' ? 850000 : 950000;
   return (ticket === 'culture' ? 950000 : 1000000) + (member === 'non-member' ? 50000 : 0);
 }
 export function programTicketLabel(order: Pick<Order, 'programTicket' | 'internationalPackageId' | 'tier'>) {
-  return order.internationalPackageId ? `${order.internationalPackageId === 'delegate' ? 'Delegate' : 'Experience'} Package` : `${programTicketNames[order.programTicket || 'combo']} · ${order.tier === 'priority' ? 'Priority Impactor' : 'Impactor'}`;
+  return order.internationalPackageId ? `${order.internationalPackageId === 'delegate' ? 'Delegate' : 'Experience'} Package` : `${programTicketNames[order.programTicket || 'combo']} · ${tierNames[order.tier]}`;
 }
 export function servicesForMode(mode: TravelMode, selected: string[]) {
   const allowed = addonsForMode(mode).map(a => a.id);
@@ -37,14 +39,16 @@ export const addons: Addon[] = [
 export function addonsForMode(mode: TravelMode) { return addons.filter(a => a.available !== false && (mode === 'group' || !['villa15', 'villa16'].includes(a.id))); }
 export function serviceQuantity(id: string, quantity: number) { return id.startsWith('villa') ? Math.ceil(quantity / 8) : quantity; }
 export function comboPrice(tier: Tier, member: MemberType) {
+  if (tier === 'early') return 1800000;
   return (tier === 'priority' ? 1950000 : 2200000) + (member === 'non-member' ? 100000 : 0);
 }
 export const EARLY_IMPACTOR_CREDIT = 699000;
 export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false) {
-  return Math.max(0, programPrice(tier, member, ticket) * quantity + addons.filter(a => a.available !== false && selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - (earlyImpactor ? EARLY_IMPACTOR_CREDIT : 0));
+  const early = earlyImpactor || tier === 'early';
+  return Math.max(0, programPrice(early ? 'early' : tier, member, ticket) * quantity + addons.filter(a => a.available !== false && selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - (early ? EARLY_IMPACTOR_CREDIT : 0));
 }
-export function currentTier(date = new Date(), ticket: ProgramTicket = 'combo'): Tier {
-  const cutoff = ticket === 'culture' || ticket === 'gala' ? '2026-12-21T00:00:00+07:00' : '2026-12-26T00:00:00+07:00';
+export function currentTier(date = new Date(), _ticket: ProgramTicket = 'combo'): Tier {
+  const cutoff = '2026-12-26T00:00:00+07:00';
   return date.getTime() < Date.parse(cutoff) ? 'priority' : 'impactor';
 }
 export type Order = {

@@ -5,22 +5,33 @@ const date=new Date('2026-12-22T12:00:00+07:00');
 const base={currency:'VND',language:'vi',member:'unknown',deposit:699000,items:[{id:'stay15',quantity:2,unit:'person'},{id:'stay16',quantity:2,unit:'person'},{id:'culture',quantity:2,unit:'person'},{id:'gala',quantity:2,unit:'person'},{id:'bus_oneway',quantity:2,unit:'person'}]};
 test('Early Impactor deducts 699k once per domestic order and never doubles a stated deposit',()=>{
  const quote={...base,member:'member',earlyImpactor:true,deposit:0,items:[{id:'combo',quantity:2,unit:'person'}]};
- assert.ok(calculateChatQuote(quote,'vi',date)!.includes('3.201.000'));
+ assert.ok(calculateChatQuote(quote,'vi',date)!.includes('2.901.000'));
  const deposited=calculateChatQuote({...quote,deposit:699000},'vi',date)!;
- assert.ok(deposited.includes('3.201.000'));assert.match(deposited,/không trừ thêm/);
- assert.ok(calculateChatQuote({...quote,deposit:1000000},'vi',date)!.includes('2.900.000'));
+ assert.ok(deposited.includes('2.901.000'));assert.match(deposited,/không trừ thêm/);
+ assert.ok(calculateChatQuote({...quote,deposit:1000000},'vi',date)!.includes('2.600.000'));
  const free=calculateChatQuote({...quote,items:[{id:'jib',quantity:1,unit:'person'}]},'vi',date)!;
  assert.match(free,/Còn lại tạm tính\*\* \| \*\*0/);
  assert.equal(calculateChatQuote({...quote,earlyImpactor:'true'},'vi',date),null);
  const en=calculateChatQuote({...quote,currency:'USD',language:'en',items:[{id:'delegate',quantity:1,unit:'person'}]},'en',date)!;
  assert.ok(en.includes('$295'));assert.ok(!en.includes('−$699'));assert.match(en,/domestic registrations only/);
 });
-test('unknown membership asks first without showing any calculation, in both languages and currencies',()=>{
+test('unknown membership asks first except for existing domestic Early Impactors',()=>{
  for(const currency of ['VND','USD'])for(const language of ['vi','en']){
-  const answer=calculateChatQuote({...base,currency,language,earlyImpactor:true},'vi',date)!;
+  const answer=calculateChatQuote({...base,currency,language,earlyImpactor:currency==='USD'},'vi',date)!;
   assert.match(answer,/JCI Member.*Non-member/);
   assert.ok(!/[0-9|]/.test(answer));
   assert.ok(!answer.includes('Tạm tính'));assert.ok(!answer.includes('Subtotal'));
+ }
+});
+
+test('domestic Early quotes infer membership and keep early prices after the cutoff',()=>{
+ for(const member of ['unknown','member','non-member'])for(const language of ['vi','en']){
+  const quote={...base,member,language,earlyImpactor:true,deposit:0,items:[{id:'combo',quantity:1,unit:'person'},{id:'culture',quantity:1,unit:'person'},{id:'gala',quantity:1,unit:'person'}]};
+  for(const when of [date,new Date('2026-12-26T00:00:00+07:00')]){
+   const answer=calculateChatQuote(quote,'vi',when)!;
+   for(const amount of ['1.800.000','850.000','950.000','2.901.000'])assert.ok(answer.includes(amount));
+   assert.ok(!answer.includes('JCI Member** or **Non-member'));
+  }
  }
 });
 test('after membership confirmation the screenshot estimate deducts deposit and flags one-way fare',()=>{

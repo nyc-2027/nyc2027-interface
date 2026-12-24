@@ -6,7 +6,7 @@ import { register, restoreBooking, type Booking } from '@/lib/registration-clien
 import ChapterSelect from './chapter-select';
 import TransferPicker from './transfer-picker';
 import { transferLabels } from '@/lib/transfers';
-import { EARLY_IMPACTOR_CREDIT, addonsForMode, serviceQuantity, calculateTotal, programPrice, programTicketNames, currentTier, servicesForMode, money, type ProgramTicket, type Addon, type MemberType, type Order, type Tier, type TravelMode } from '@/lib/event';
+import { EARLY_IMPACTOR_CREDIT, addonsForMode, serviceQuantity, calculateTotal, programPrice, programTicketNames, tierNames, currentTier, servicesForMode, money, type ProgramTicket, type Addon, type MemberType, type Order, type Tier, type TravelMode } from '@/lib/event';
 import { Check, ShieldCheck, ShoppingBag } from './icon';
 type Guest = { name: string; phone: string; handicap: string };
 const emptyGuest = (): Guest => ({ name: '', phone: '', handicap: '' });
@@ -31,8 +31,8 @@ export default function Registration() {
   const [earlyImpactor, setEarlyImpactor] = useState(false);
   const [programTicket, setProgramTicket] = useState<ProgramTicket>('combo');
   const [pricingDate, setPricingDate] = useState<Date|null>(null);
-  const tier:Tier = pricingDate ? currentTier(pricingDate,programTicket) : 'priority';
-  const ticketPrice = (ticket:ProgramTicket) => programPrice(pricingDate ? currentTier(pricingDate,ticket) : 'priority',member,ticket);
+  const tier:Tier = earlyImpactor ? 'early' : pricingDate ? currentTier(pricingDate,programTicket) : 'priority';
+  const ticketPrice = (ticket:ProgramTicket) => programPrice(tier,member,ticket);
   const [step, setStep] = useState(0);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [busy, setBusy] = useState(false);
@@ -88,11 +88,12 @@ export default function Registration() {
     <ol className="registration-steps domestic-steps" aria-label="Tiến trình đăng ký">{stepNames.map((label, index) => <li className={step >= index ? 'active' : ''} aria-current={step === index ? 'step' : undefined} key={label}><b>{step > index ? <Check size={13} /> : index + 1}</b>{label}</li>)}</ol>
     <div className="demo-notice"><ShieldCheck size={19} /><span>Đăng ký được lưu an toàn. BTC xác nhận thanh toán sau khi đối soát.</span></div>
     {step === 0 && <form key="packages" className="registration-content" noValidate onSubmit={next}>
+      <label className="cart-addon"><input type="checkbox" name="earlyImpactor" checked={earlyImpactor} disabled={busy} onChange={e => { setEarlyImpactor(e.target.checked); if (e.target.checked) setMember('member'); setPricingDate(new Date()); }} /><span>Tôi đã đăng ký Early Impactor<small>Giá ưu đãi hơn. Cọc đã thanh toán 699.000đ được trừ một lần cho cả đơn.</small></span><strong className="addon-price">−{money(EARLY_IMPACTOR_CREDIT)}</strong></label>
       <TravelModeSelector value={travelMode} onChange={mode => { setTravelMode(mode); setError(''); }} />
       {travelMode === 'group' && <label className="field">Số vé cho cả đoàn *<input id="ticket-count" type="number" min={1} max={1000} step={1} required value={ticketCount || ''} onChange={e => setTicketCount(Number(e.target.value))} /><small>Khách sạn tính theo người. Villa chỉ dành cho đoàn từ 8 người, tối đa 8 người/căn.</small></label>}
-      <label className="field">Đối tượng tham dự<select value={member} onChange={e => setMember(e.target.value as MemberType)}><option value="member">JCI Member</option><option value="non-member">Non-member</option></select></label>
+      <label className="field">Đối tượng tham dự<select disabled={earlyImpactor} value={member} onChange={e => setMember(e.target.value as MemberType)}><option value="member">JCI Member</option>{!earlyImpactor && <option value="non-member">Non-member</option>}</select></label>
       {member === 'member' && <label className="field mt-4">Chapter JCI *<ChapterSelect id="jci-chapter" required value={memberChapter} onChange={setMemberChapter}/></label>}
-      <p className="registration-help">Giá Priority Impactor · đến hết 25/12/2026. Tự chọn vé, xe và lưu trú theo nhu cầu.</p>
+      <p className="registration-help">Giá {tierNames[tier]}{earlyImpactor ? ' · dành cho người đã đăng ký Early Impactor' : tier === 'priority' ? ' · đến hết 25/12/2026' : ' · từ 26/12/2026'}. Tự chọn vé, xe và lưu trú theo nhu cầu.</p>
       <div className="custom-package-options">
         <fieldset className="program-ticket-options"><legend>Vé tham dự chương trình</legend>{(['none', 'combo', 'culture', 'gala'] as ProgramTicket[]).map(ticket => <label className={`cart-addon ${programTicket === ticket ? 'ticket-selected' : ''}`} key={ticket}><input type="radio" name="program-ticket" value={ticket} checked={programTicket === ticket} onChange={() => { setPricingDate(new Date()); setProgramTicket(ticket); }} /><span>{programTicketNames[ticket]}<small>{ticket === 'none' ? 'Chỉ đăng ký các dịch vụ và hoạt động theo nhu cầu' : ticket === 'combo' ? 'Hai đêm chương trình + tiệc tối mỗi đêm + quà tặng' : 'Chương trình và tiệc tối của đêm tương ứng'}</small></span><strong className="addon-price">{quantity > 1 && <small className="addon-calculation">{money(ticketPrice(ticket))} × {quantity} người =</small>}{money(ticketPrice(ticket) * quantity)}</strong></label>)}<p className="showcase-note">Vé chương trình không bao gồm ăn sáng, ăn trưa, phòng/villa, di chuyển, tour, golf và dịch vụ mua thêm.</p></fieldset>
         <fieldset className="service-day-group"><legend>Di chuyển</legend>{availableAddons.filter(item => item.category === 'transport').map(item => addonRow(item))}<p className="registration-help">Xe khứ hồi Hà Nội – Ninh Bình. Bỏ chọn nếu bạn tự di chuyển.</p>{selected.includes('bus') && <TransferPicker value={transfers} onChange={setTransfers}/>}</fieldset>
@@ -122,12 +123,11 @@ export default function Registration() {
         {member !== 'member' && <label className="field">Đơn vị<input maxLength={120} value={representative.chapter} onChange={e => repField('chapter', e.target.value)} /></label>}
         <label className="field full-field">Ghi chú cho Ban tổ chức<textarea rows={3} maxLength={1000} value={representative.note} onChange={e => repField('note', e.target.value)} /></label>
       </div>
-      <label className="cart-addon"><input type="checkbox" name="earlyImpactor" checked={earlyImpactor} disabled={busy} onChange={e => setEarlyImpactor(e.target.checked)} /><span>Tôi đã đăng ký Early Impactor<small>Khoản đã đăng ký trước đó: 699.000đ, được trừ một lần vào tổng tiền cần thanh toán. Số tiền cần thanh toán tối thiểu là 0đ.</small></span><strong className="addon-price">−{money(EARLY_IMPACTOR_CREDIT)}</strong></label>
       <section className="registration-order-summary" aria-labelledby="order-summary-title"><div className="registration-summary-heading"><h3 id="order-summary-title"><ShoppingBag size={20} /> Tổng kết đơn đăng ký</h3><button className="registration-edit" type="button" disabled={busy} onClick={() => goToStep(0)}>Chỉnh sửa dịch vụ</button></div><p className="registration-help">Tự chọn dịch vụ · {quantity} người tham dự</p><dl>
         <div><dt>{programTicketNames[programTicket]}<small>{money(programPrice(tier, member, programTicket))} × {quantity} người</small></dt><dd>{money(programPrice(tier, member, programTicket) * quantity)}</dd></div>
         {selectedAddons.map(item => <div key={item.id}><dt>{item.name}<small>{item.price === 0 ? 'Miễn phí' : `${money(item.price)} × ${serviceQuantity(item.id, quantity)} ${item.id.startsWith('villa') ? 'căn' : 'người'}`}</small></dt><dd>{item.price === 0 ? 'Miễn phí' : money(item.price * serviceQuantity(item.id, quantity))}</dd></div>)}
         {selected.includes('bus') && transferLabels(transfers).map(label => <div key={label}><dt>Chuyến xe<small>{label}</small></dt><dd>Đã chọn</dd></div>)}
-        {earlyImpactor && <div><dt>Early Impactor</dt><dd>−{money(EARLY_IMPACTOR_CREDIT)}</dd></div>}
+        {earlyImpactor && <div><dt>Đã đặt cọc Early Impactor</dt><dd>−{money(EARLY_IMPACTOR_CREDIT)}</dd></div>}
       </dl>{totalSummary()}<button className="registration-edit" type="button" disabled={busy} onClick={() => goToStep(1)}>Chỉnh sửa hoạt động</button></section>
       <label className="consent"><input type="checkbox" required />Tôi đồng ý để BTC lưu thông tin đăng ký của tôi và các thành viên đã đồng ý ủy quyền nhằm tổ chức sự kiện và đối soát thanh toán.</label>
       {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit" disabled={busy}>{busy ? 'Đang tạo đăng ký…' : 'Xác nhận đăng ký & thanh toán'}</button>

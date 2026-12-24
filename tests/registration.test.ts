@@ -37,13 +37,25 @@ test('Early Impactor is persisted and deducts 699k once per order with matching 
     const early = buildRegistration({ ...input, earlyImpactor: true, total: 0 });
     assert.equal(normal.order.earlyImpactor, false);
     assert.equal(early.order.earlyImpactor, true);
-    assert.equal(early.order.total, normal.order.total - 699000);
+    assert.equal(early.order.tier, 'early');
+    assert.equal(early.order.total, 1800000 * quantity - 699000);
     assert.equal(early.payment.amount, early.order.total);
     assert.equal(new URL(early.payment.qrUrl).searchParams.get('amount'), String(early.order.total));
     assert.equal(JSON.parse(JSON.stringify(early.order)).earlyImpactor, true);
   }
   assert.throws(() => buildRegistration({ ...details, earlyImpactor: 'true' }));
   assert.throws(() => buildRegistration({ ...details, currency: 'USD', earlyImpactor: true }));
+});
+
+test('Early Impactor uses member prices and validates JCI chapter for every ticket', () => {
+  for (const [programTicket, price] of [['combo', 1800000], ['culture', 850000], ['gala', 950000], ['none', 0]] as const) {
+    const { order, payment } = buildRegistration({ ...details, member: 'non-member', earlyImpactor: true, programTicket, addons: ['bus'] });
+    assert.equal(order.member, 'member');
+    assert.equal(order.tier, 'early');
+    assert.equal(order.total, Math.max(0, price + 500000 - 699000));
+    assert.equal(payment.amount, order.total);
+  }
+  assert.throws(() => buildRegistration({ ...details, member: 'non-member', earlyImpactor: true, chapter: '' }), /chapter/);
 });
 test('guests can skip both program nights and only pay for selected services', () => {
   const booking = buildRegistration({ ...details, programTicket: 'none', addons: ['bus'] });
