@@ -24,10 +24,11 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('NEVER halve the round-trip fare'));
   assert.ok(context.includes('09:30–10:00'));
   assert.ok(!context.includes('Do not perform large booking calculations'));
-  assert.ok(context.includes('khấu trừ 699000 VND một lần cho cả đơn'));
+  assert.ok(context.includes('699000 VND × số người Early'));
   assert.ok(context.includes('earlyImpactor=true only if USER says they already registered'));
   assert.ok(context.includes('never add 699000 again'));
-  assert.ok(context.includes('Domestic Early Impactor implies member=member'));
+  assert.ok(context.includes('mixed groups must confirm membership'));
+  assert.ok(context.includes('1850000'));
   for (const price of ['1800000', '850000', '950000']) assert.ok(context.includes(price));
   assert.ok(context.length < 12000);
   for (const locale of ['vi', 'en'] as const) {

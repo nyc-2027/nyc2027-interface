@@ -22,7 +22,7 @@ export function buildRegistration(input: Record<string, unknown>) {
   };
   const email = text('email', 180, true);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Invalid email');
-  const member = input.member === 'member' || (input.currency !== 'USD' && input.earlyImpactor === true) ? 'member' : 'non-member';
+  let member: 'member' | 'non-member' = input.member === 'member' ? 'member' : 'non-member';
   const travelMode = input.travelMode === 'group' ? 'group' : 'individual';
   if (!Array.isArray(input.addons) || input.addons.some(id => typeof id !== 'string' || !addons.some(a => a.id === id && a.available !== false) && !(input.currency === 'USD' && internationalAddons.some(a => a.id === id)))) throw new Error('Invalid services');
   const selected = input.currency === 'USD' ? [...new Set(input.addons as string[])] : servicesForMode(travelMode, input.addons);
@@ -31,15 +31,22 @@ export function buildRegistration(input: Record<string, unknown>) {
   if (transfers.length && !international && !selected.includes('bus')) throw new Error('Transfer requires bus service');
   if (input.earlyImpactor !== undefined && typeof input.earlyImpactor !== 'boolean') throw new Error('Invalid Early Impactor selection');
   if (international && input.earlyImpactor === true) throw new Error('Early Impactor applies to domestic registrations only');
-  const earlyImpactor = !international && input.earlyImpactor === true;
+  const legacyEarly = !international && input.earlyImpactor === true;
+  if (international && input.earlyImpactorCount !== undefined && input.earlyImpactorCount !== 0) throw new Error('Early Impactor applies to domestic registrations only');
   const pack = internationalPackages.find(p => p.id === input.internationalPackageId);
   if (international && !pack) throw new Error('Invalid package');
   const programTicket = input.programTicket ?? 'combo';
   if (!['combo', 'culture', 'gala', 'none'].includes(String(programTicket))) throw new Error('Invalid program ticket');
-  const tier = earlyImpactor ? 'early' : currentTier(new Date(), programTicket as ProgramTicket);
+
   if (international && input.addons.some(id => id !== 'golf' && !internationalAddons.some(a => a.id === id))) throw new Error('Invalid international add-on');
   const quantity = !international && travelMode === 'group' ? input.quantity ?? 1 : 1;
   if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000) throw new Error('Invalid ticket quantity');
+  const legacyEarlySelection = legacyEarly && input.earlyImpactorCount === undefined;
+  const earlyImpactorCount = international ? 0 : input.earlyImpactorCount === undefined ? (legacyEarlySelection ? quantity : 0) : input.earlyImpactorCount;
+  if (typeof earlyImpactorCount !== 'number' || !Number.isInteger(earlyImpactorCount) || earlyImpactorCount < 0 || earlyImpactorCount > quantity) throw new Error('Invalid Early Impactor count');
+  const earlyImpactor = earlyImpactorCount > 0;
+  if (!international && (travelMode === 'individual' || legacyEarlySelection) && earlyImpactor) member = 'member';
+  const tier = earlyImpactorCount === quantity ? 'early' : currentTier(new Date(), programTicket as ProgramTicket);
   const chapter = text('chapter', 120, member === 'member');
   if (!international && member === 'member' && !jciChapters.includes(chapter)) throw new Error('Invalid chapter');
   if (!international && selected.some(id => id.startsWith('villa')) && quantity < 8) throw new Error('Villa requires at least 8 guests');
@@ -51,9 +58,10 @@ export function buildRegistration(input: Record<string, unknown>) {
   if (!Number.isFinite(rate) || rate <= 0) throw new Error('Invalid exchange rate');
   const golfUsd = international && selected.includes('golf') ? internationalGolfPriceUsd : 0;
   const extrasUsd = internationalAddons.filter(item => selected.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
-  const total = international ? Math.round((pack!.price + extrasUsd + golfUsd) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket, earlyImpactor);
-  const order: Order = { earlyImpactor, programTicket: international ? undefined : programTicket as ProgramTicket, handicap, quantity, id: `NYC27-${randomBytes(8).toString('hex').toUpperCase()}`, name: text('name', 120, true), email, phone: text('phone', 30, true), chapter, country, note: text('note', 1000), member, tier, travelMode, addons: selected, total, currency: international ? 'USD' : 'VND', ...(international ? { internationalPackageId: pack!.id } : {}), status: 'pending', createdAt: new Date().toISOString() };
+  const total = international ? Math.round((pack!.price + extrasUsd + golfUsd) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket, earlyImpactor, legacyEarlySelection ? undefined : earlyImpactorCount, travelMode);
+  const order: Order = { earlyImpactor, earlyImpactorCount, programTicket: international ? undefined : programTicket as ProgramTicket, handicap, quantity, id: `NYC27-${randomBytes(8).toString('hex').toUpperCase()}`, name: text('name', 120, true), email, phone: text('phone', 30, true), chapter, country, note: text('note', 1000), member, tier, travelMode, addons: selected, total, currency: international ? 'USD' : 'VND', ...(international ? { internationalPackageId: pack!.id } : {}), status: 'pending', createdAt: new Date().toISOString() };
   order.transfers = transfers;
+  if (legacyEarlySelection) delete order.earlyImpactorCount;
   const amount = international ? Math.round((pack!.price + extrasUsd + golfUsd) * rate) : total;
   // Use only the final name word; bank references are uppercase, without accents.
   const givenName = order.name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase().match(/[A-Z]+/g)?.at(-1) || 'KHACH';

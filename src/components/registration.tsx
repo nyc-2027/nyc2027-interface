@@ -6,7 +6,7 @@ import { register, restoreBooking, type Booking } from '@/lib/registration-clien
 import ChapterSelect from './chapter-select';
 import TransferPicker from './transfer-picker';
 import { transferLabels } from '@/lib/transfers';
-import { EARLY_IMPACTOR_CREDIT, addonsForMode, serviceQuantity, calculateTotal, programPrice, programTicketNames, tierNames, currentTier, servicesForMode, money, type ProgramTicket, type Addon, type MemberType, type Order, type Tier, type TravelMode } from '@/lib/event';
+import { EARLY_IMPACTOR_CREDIT, addonsForMode, serviceQuantity, calculateTotal, programPrice, programPricing, GROUP_COMBO_MINIMUM, GROUP_COMBO_PRICE, programTicketNames, tierNames, currentTier, servicesForMode, money, type ProgramTicket, type Addon, type MemberType, type Order, type Tier, type TravelMode } from '@/lib/event';
 import { Check, ShieldCheck, ShoppingBag } from './icon';
 type Guest = { name: string; phone: string; handicap: string };
 const emptyGuest = (): Guest => ({ name: '', phone: '', handicap: '' });
@@ -29,10 +29,14 @@ export default function Registration() {
   const [transfers, setTransfers] = useState<string[]>([]);
   const selected = servicesForMode(travelMode, choices);
   const [earlyImpactor, setEarlyImpactor] = useState(false);
+  const [groupEarlyCount, setGroupEarlyCount] = useState(0);
+  const earlyCount = travelMode === 'group' ? Math.min(quantity, Math.max(0, groupEarlyCount)) : Number(earlyImpactor);
+  const individualEarly = travelMode === 'individual' && earlyImpactor;
   const [programTicket, setProgramTicket] = useState<ProgramTicket>('combo');
   const [pricingDate, setPricingDate] = useState<Date|null>(null);
-  const tier:Tier = earlyImpactor ? 'early' : pricingDate ? currentTier(pricingDate,programTicket) : 'priority';
-  const ticketPrice = (ticket:ProgramTicket) => programPrice(tier,member,ticket);
+  const tier:Tier = earlyCount > 0 && earlyCount === quantity ? 'early' : pricingDate ? currentTier(pricingDate,programTicket) : 'priority';
+  const ticketPricing = (ticket:ProgramTicket) => programPricing(tier, member, ticket, quantity, travelMode, earlyCount);
+  const ticketCalculation = (ticket:ProgramTicket) => ticketPricing(ticket).parts.map(part => `${money(part.price)} × ${part.quantity} người${part.early ? ' Early Impactor' : ''}`).join(' + ');
   const [step, setStep] = useState(0);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +46,7 @@ export default function Registration() {
   const previousStep = useRef(step);
   const availableAddons = addonsForMode(travelMode);
   const selectedAddons = availableAddons.filter(item => selected.includes(item.id));
-  const total = calculateTotal(tier, member, selected, quantity, programTicket, earlyImpactor);
+  const total = calculateTotal(tier, member, selected, quantity, programTicket, earlyCount > 0, earlyCount, travelMode);
   const golf = selected.includes('golf');
   useEffect(() => { setPricingDate(new Date()); }, []);
   useEffect(() => { const saved = restoreBooking(false); if (saved) { setBooking(saved); setStep(3); } }, []);
@@ -72,7 +76,7 @@ export default function Registration() {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     if (!validate(event) || busy) return;
-    const order: Order = { id: '', earlyImpactor, programTicket, ...representative, chapter: member === 'member' ? memberChapter : representative.chapter, quantity, handicap: golf ? representative.handicap : undefined, travelMode, member, tier, addons: selected, total, status: 'pending', createdAt: '' };
+    const order: Order = { id: '', earlyImpactor: earlyCount > 0, earlyImpactorCount: earlyCount, programTicket, ...representative, chapter: member === 'member' ? memberChapter : representative.chapter, quantity, handicap: golf ? representative.handicap : undefined, travelMode, member, tier, addons: selected, total, status: 'pending', createdAt: '' };
     setBusy(true);
     order.transfers = selected.includes('bus') ? transfers : [];
     try { const saved = await register(order); setBooking(saved); goToStep(3); }
@@ -88,14 +92,16 @@ export default function Registration() {
     <ol className="registration-steps domestic-steps" aria-label="Tiến trình đăng ký">{stepNames.map((label, index) => <li className={step >= index ? 'active' : ''} aria-current={step === index ? 'step' : undefined} key={label}><b>{step > index ? <Check size={13} /> : index + 1}</b>{label}</li>)}</ol>
     <div className="demo-notice"><ShieldCheck size={19} /><span>Đăng ký được lưu an toàn. BTC xác nhận thanh toán sau khi đối soát.</span></div>
     {step === 0 && <form key="packages" className="registration-content" noValidate onSubmit={next}>
-      <label className="cart-addon"><input type="checkbox" name="earlyImpactor" checked={earlyImpactor} disabled={busy} onChange={e => { setEarlyImpactor(e.target.checked); if (e.target.checked) setMember('member'); setPricingDate(new Date()); }} /><span>Tôi đã đăng ký Early Impactor<small>Giá ưu đãi hơn. Cọc đã thanh toán 699.000đ được trừ một lần cho cả đơn.</small></span><strong className="addon-price">−{money(EARLY_IMPACTOR_CREDIT)}</strong></label>
+      {travelMode === 'individual' && <label className="cart-addon"><input type="checkbox" name="earlyImpactor" checked={earlyImpactor} disabled={busy} onChange={e => { setEarlyImpactor(e.target.checked); if (e.target.checked) setMember('member'); setPricingDate(new Date()); }} /><span>Tôi đã đăng ký Early Impactor<small>Giá ưu đãi hơn. Cọc đã thanh toán 699.000đ được trừ một lần cho cả đơn.</small></span><strong className="addon-price">−{money(EARLY_IMPACTOR_CREDIT)}</strong></label>}
       <TravelModeSelector value={travelMode} onChange={mode => { setTravelMode(mode); setError(''); }} />
       {travelMode === 'group' && <label className="field">Số vé cho cả đoàn *<input id="ticket-count" type="number" min={1} max={1000} step={1} required value={ticketCount || ''} onChange={e => setTicketCount(Number(e.target.value))} /><small>Khách sạn tính theo người. Villa chỉ dành cho đoàn từ 8 người, tối đa 8 người/căn.</small></label>}
-      <label className="field">Đối tượng tham dự<select disabled={earlyImpactor} value={member} onChange={e => setMember(e.target.value as MemberType)}><option value="member">JCI Member</option>{!earlyImpactor && <option value="non-member">Non-member</option>}</select></label>
+      {travelMode === 'group' && <label className="field">Số người đã đăng ký Early Impactor<input id="early-impactor-count" type="number" required min={0} max={quantity} step={1} value={groupEarlyCount} onChange={event => { setGroupEarlyCount(Number(event.target.value)); setPricingDate(new Date()); }} /><small>Trong tổng {quantity} người: {earlyCount} người Early Impactor. Khấu trừ {money(EARLY_IMPACTOR_CREDIT)} × {earlyCount} người = {money(EARLY_IMPACTOR_CREDIT * earlyCount)}. Vé Early giữ giá ưu đãi riêng.</small></label>}
+      <label className="field">Đối tượng tham dự<select disabled={individualEarly} value={member} onChange={e => setMember(e.target.value as MemberType)}><option value="member">JCI Member</option>{!individualEarly && <option value="non-member">Non-member</option>}</select></label>
       {member === 'member' && <label className="field mt-4">Chapter JCI *<ChapterSelect id="jci-chapter" required value={memberChapter} onChange={setMemberChapter}/></label>}
-      <p className="registration-help">Giá {tierNames[tier]}{earlyImpactor ? ' · dành cho người đã đăng ký Early Impactor' : tier === 'priority' ? ' · đến hết 25/12/2026' : ' · từ 26/12/2026'}. Tự chọn vé, xe và lưu trú theo nhu cầu.</p>
+      <p className="registration-help">Giá {tierNames[tier]}{tier === 'early' ? ' · dành cho người đã đăng ký Early Impactor' : tier === 'priority' ? ' · đến hết 25/12/2026' : ' · từ 26/12/2026'}. Tự chọn vé, xe và lưu trú theo nhu cầu.</p>
+      {travelMode === 'group' && quantity >= GROUP_COMBO_MINIMUM && <p className="registration-help">Ưu đãi đoàn từ {GROUP_COMBO_MINIMUM} người: combo Culture Night + Gala Night {money(GROUP_COMBO_PRICE)}/người. Vé Early Impactor giữ giá {money(programPrice('early', member, 'combo'))}/người.</p>}
       <div className="custom-package-options">
-        <fieldset className="program-ticket-options"><legend>Vé tham dự chương trình</legend>{(['none', 'combo', 'culture', 'gala'] as ProgramTicket[]).map(ticket => <label className={`cart-addon ${programTicket === ticket ? 'ticket-selected' : ''}`} key={ticket}><input type="radio" name="program-ticket" value={ticket} checked={programTicket === ticket} onChange={() => { setPricingDate(new Date()); setProgramTicket(ticket); }} /><span>{programTicketNames[ticket]}<small>{ticket === 'none' ? 'Chỉ đăng ký các dịch vụ và hoạt động theo nhu cầu' : ticket === 'combo' ? 'Hai đêm chương trình + tiệc tối mỗi đêm + quà tặng' : 'Chương trình và tiệc tối của đêm tương ứng'}</small></span><strong className="addon-price">{quantity > 1 && <small className="addon-calculation">{money(ticketPrice(ticket))} × {quantity} người =</small>}{money(ticketPrice(ticket) * quantity)}</strong></label>)}<p className="showcase-note">Vé chương trình không bao gồm ăn sáng, ăn trưa, phòng/villa, di chuyển, tour, golf và dịch vụ mua thêm.</p></fieldset>
+        <fieldset className="program-ticket-options"><legend>Vé tham dự chương trình</legend>{(['none', 'combo', 'culture', 'gala'] as ProgramTicket[]).map(ticket => <label className={`cart-addon ${programTicket === ticket ? 'ticket-selected' : ''}`} key={ticket}><input type="radio" name="program-ticket" value={ticket} checked={programTicket === ticket} onChange={() => { setPricingDate(new Date()); setProgramTicket(ticket); }} /><span>{programTicketNames[ticket]}<small>{ticket === 'none' ? 'Chỉ đăng ký các dịch vụ và hoạt động theo nhu cầu' : ticket === 'combo' ? 'Hai đêm chương trình + tiệc tối mỗi đêm + quà tặng' : 'Chương trình và tiệc tối của đêm tương ứng'}</small></span><strong className="addon-price">{quantity > 1 && <small className="addon-calculation">{ticketCalculation(ticket)} =</small>}{money(ticketPricing(ticket).total)}</strong></label>)}<p className="showcase-note">Vé chương trình không bao gồm ăn sáng, ăn trưa, phòng/villa, di chuyển, tour, golf và dịch vụ mua thêm.</p></fieldset>
         <fieldset className="service-day-group"><legend>Di chuyển</legend>{availableAddons.filter(item => item.category === 'transport').map(item => addonRow(item))}<p className="registration-help">Xe khứ hồi Hà Nội – Ninh Bình. Bỏ chọn nếu bạn tự di chuyển.</p>{selected.includes('bus') && <TransferPicker value={transfers} onChange={setTransfers}/>}</fieldset>
         {(['15', '16'] as const).map(day => <fieldset className="accommodation-night" key={day}><legend>Lưu trú đêm {day}/01</legend><p>Chọn một loại lưu trú cho đêm này.</p><label className="stay-none"><input type="radio" name={`stay-${day}`} checked={!selected.includes(`stay${day}`) && !selected.includes(`villa${day}`)} onChange={() => chooseStay(day, '')} /> Không đăng ký lưu trú</label>{availableAddons.filter(item => item.day === day && item.category === 'stay').map(item => addonRow(item, day))}</fieldset>)}
       </div>
@@ -124,10 +130,10 @@ export default function Registration() {
         <label className="field full-field">Ghi chú cho Ban tổ chức<textarea rows={3} maxLength={1000} value={representative.note} onChange={e => repField('note', e.target.value)} /></label>
       </div>
       <section className="registration-order-summary" aria-labelledby="order-summary-title"><div className="registration-summary-heading"><h3 id="order-summary-title"><ShoppingBag size={20} /> Tổng kết đơn đăng ký</h3><button className="registration-edit" type="button" disabled={busy} onClick={() => goToStep(0)}>Chỉnh sửa dịch vụ</button></div><p className="registration-help">Tự chọn dịch vụ · {quantity} người tham dự</p><dl>
-        <div><dt>{programTicketNames[programTicket]}<small>{money(programPrice(tier, member, programTicket))} × {quantity} người</small></dt><dd>{money(programPrice(tier, member, programTicket) * quantity)}</dd></div>
+        <div><dt>{programTicketNames[programTicket]}<small>{ticketCalculation(programTicket)}</small></dt><dd>{money(ticketPricing(programTicket).total)}</dd></div>
         {selectedAddons.map(item => <div key={item.id}><dt>{item.name}<small>{item.price === 0 ? 'Miễn phí' : `${money(item.price)} × ${serviceQuantity(item.id, quantity)} ${item.id.startsWith('villa') ? 'căn' : 'người'}`}</small></dt><dd>{item.price === 0 ? 'Miễn phí' : money(item.price * serviceQuantity(item.id, quantity))}</dd></div>)}
         {selected.includes('bus') && transferLabels(transfers).map(label => <div key={label}><dt>Chuyến xe<small>{label}</small></dt><dd>Đã chọn</dd></div>)}
-        {earlyImpactor && <div><dt>Đã đặt cọc Early Impactor</dt><dd>−{money(EARLY_IMPACTOR_CREDIT)}</dd></div>}
+        {earlyCount > 0 && <div><dt>Đã đặt cọc Early Impactor<small>{money(EARLY_IMPACTOR_CREDIT)} × {earlyCount} người</small></dt><dd>−{money(EARLY_IMPACTOR_CREDIT * earlyCount)}</dd></div>}
       </dl>{totalSummary()}<button className="registration-edit" type="button" disabled={busy} onClick={() => goToStep(1)}>Chỉnh sửa hoạt động</button></section>
       <label className="consent"><input type="checkbox" required />Tôi đồng ý để BTC lưu thông tin đăng ký của tôi và các thành viên đã đồng ý ủy quyền nhằm tổ chức sự kiện và đối soát thanh toán.</label>
       {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit" disabled={busy}>{busy ? 'Đang tạo đăng ký…' : 'Xác nhận đăng ký & thanh toán'}</button>

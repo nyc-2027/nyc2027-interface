@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { confirmationEmail, emailQrUrl, type EmailPayload } from '../src/lib/email-template';
 import { buildRegistration } from '../src/lib/registration-server';
 const payload: EmailPayload = { order: { id: 'NYC27-1234567890ABCDEF', name: '<script>hello</script>', email: 'test@example.com', phone: '0901234567', chapter: 'JCI Hà Nội', note: '', member: 'member', tier: 'priority', addons: ['bus'], total: 2450000, createdAt: '', status: 'pending' }, payment: { amount: 2450000, account: '1050120408', accountName: 'CLB DOANH NHAN TRE THE GIOI TAI VIET NAM', transferContent: 'JCITL NYC TEST 1234567890ABCDEF' } };
+
+test('group email records the Early Impactor count and full deposit credit',()=>{
+ const group={...payload,order:{...payload.order,earlyImpactor:true,earlyImpactorCount:3,quantity:20}};
+ const email=confirmationEmail(group,'registered');
+ assert.ok(email.text.includes('Early Impactor (3)'));
+ assert.ok(email.html.includes('3 người'));
+ assert.ok(email.html.includes('2.097.000'));
+ assert.ok(email.text.includes('2.097.000'));
+});
 test('new reference matches across registration QR, email and payment reminder QR',()=>{
  const booking=buildRegistration({name:'Dương Minh Sơn',email:'son@example.invalid',phone:'0852187503',member:'non-member',travelMode:'individual',addons:[]});
  assert.equal(new URL(booking.payment.qrUrl).searchParams.get('addInfo'),'NYC27 SON 0852187503');

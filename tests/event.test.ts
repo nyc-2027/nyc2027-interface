@@ -1,8 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, programPrice, programTicketLabel, servicesForMode, orderMoney, confirmedRevenue, type Order, type ProgramTicket } from '../src/lib/event';
+import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, programPrice, programPricing, programTicketLabel, servicesForMode, orderMoney, confirmedRevenue, type Order, type ProgramTicket } from '../src/lib/event';
 import { internationalPackages, indicativeUsdRate } from '../src/lib/international';
 import { program, programSession } from '../src/lib/agenda';
+
+test('20-person group rate applies across tiers and categories while Early tickets retain their price',()=>{
+ for(const tier of ['priority','impactor'] as const)for(const member of ['member','non-member'] as const){
+  assert.equal(programPricing(tier,member,'combo',20,'group',0).total,37000000);
+  assert.equal(programPricing(tier,member,'combo',19,'group',0).total,19*programPrice(tier,member));
+  assert.equal(programPricing(tier,member,'combo',20,'group',2).total,36900000);
+  assert.equal(programPricing(tier,member,'combo',20,'individual',0).total,20*programPrice(tier,member));
+ }
+});
 
 test('Early Impactor prices have no non-member surcharge and subtract the deposit once', () => {
   for (const member of ['member', 'non-member'] as const) {

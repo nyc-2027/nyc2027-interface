@@ -4,6 +4,41 @@ import { buildRegistration } from '../src/lib/registration-server';
 import { calculateTotal, currentTier, programPrice } from '../src/lib/event';
 const details = { name: 'Test Delegate', email: 'delegate@example.com', phone: '0901234567', member: 'member', chapter: 'JCI Hà Nội', travelMode: 'individual', addons: [], total: 1, status: 'confirmed', id: 'forged' };
 
+test('group combo discount starts at 20 and QR uses server-calculated totals',()=>{
+ for(const member of ['member','non-member']){
+  const group={...details,member,travelMode:'group',earlyImpactorCount:0};
+  const nineteen=buildRegistration({...group,quantity:19});
+  assert.equal(nineteen.order.total,19*programPrice(currentTier(),'member'===member?'member':'non-member','combo'));
+  for(const quantity of [20,21]){
+   const booking=buildRegistration({...group,quantity,total:1,addons:['bus']});
+   assert.equal(booking.order.total,quantity*(1850000+500000));
+   assert.equal(booking.payment.amount,booking.order.total);
+   assert.equal(new URL(booking.payment.qrUrl).searchParams.get('amount'),String(booking.order.total));
+  }
+  for(const programTicket of ['culture','gala'] as const){
+   const booking=buildRegistration({...group,quantity:20,programTicket});
+   assert.equal(booking.order.total,20*programPrice(currentTier(),member==='member'?'member':'non-member',programTicket));
+  }
+ }
+});
+
+test('group Early count prices only those tickets as early and deducts their deposits',()=>{
+ const group={...details,travelMode:'group',quantity:20,earlyImpactorCount:2};
+ const booking=buildRegistration(group);
+ assert.equal(booking.order.total,2*1800000+18*1850000-2*699000);
+ assert.equal(booking.order.earlyImpactorCount,2);
+ assert.equal(booking.order.earlyImpactor,true);
+ assert.notEqual(booking.order.tier,'early');
+ const allEarly=buildRegistration({...group,earlyImpactorCount:20});
+ assert.equal(allEarly.order.total,20*(1800000-699000));
+ assert.equal(allEarly.order.tier,'early');
+ assert.equal(buildRegistration({...group,programTicket:'none'}).order.total,0);
+ assert.equal(buildRegistration({...group,quantity:8,earlyImpactorCount:2,addons:['villa15']}).order.total,2*1800000+6*programPrice(currentTier(),'member')+7200000-2*699000);
+ for(const earlyImpactorCount of [-1,21,1.5,'2',null]) assert.throws(()=>buildRegistration({...group,earlyImpactorCount}),/Early Impactor count/);
+ assert.throws(()=>buildRegistration({...details,earlyImpactorCount:2}),/Early Impactor count/);
+ assert.throws(()=>buildRegistration({...group,currency:'USD',internationalPackageId:'delegate',country:'SG'}),/domestic/);
+});
+
 test('transfer choices persist in order JSON without affecting price and reject invalid directions', () => {
   const selected = ['17-city-1500','15-airport-1000'];
   const booking = buildRegistration({...details,addons:['bus'],transfers:selected});

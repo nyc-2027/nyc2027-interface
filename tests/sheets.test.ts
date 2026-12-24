@@ -4,6 +4,11 @@ import { planSheetWrite, registrationSheetRow, sheetHeaders, sheetRange } from '
 import type { AdminRegistration } from '../src/lib/admin-registrations';
 
 const row:AdminRegistration={id:'NYC27-1234567890ABCDEF',created_at:'2026-12-18T03:00:00Z',reported_at:null,receipt_path:null,status:'confirmed',order_data:{id:'NYC27-1234567890ABCDEF',name:'=IMPORTXML("private")',email:'guest@example.invalid',phone:'0901234567',chapter:'JCI Hà Nội',note:'+123',member:'member',tier:'priority',addons:['golf','pickleball','afterparty'],total:495,currency:'USD',internationalPackageId:'delegate',quantity:1,status:'pending',createdAt:''},payment_data:{amount:12870000,transferContent:'JCITL NYC 1234567890ABCDEF'}};
+
+test('sheet exports group Early counts and per-person credits without moving columns',()=>{
+ const cells=registrationSheetRow({...row,order_data:{...row.order_data,currency:'VND',earlyImpactor:true,earlyImpactorCount:3,quantity:20}});
+ assert.equal(cells[21],'Có · 3 người');assert.equal(cells[22],2097000);
+});
 test('sheet row preserves text, current payment status and EN extras without tokens or private receipt paths',()=>{
  const cells=registrationSheetRow({...row,receipt_path:'private/receipt.png'});
  assert.equal(cells.length,sheetHeaders.length);assert.equal(cells[2],row.order_data.name);

@@ -43,9 +43,26 @@ export function comboPrice(tier: Tier, member: MemberType) {
   return (tier === 'priority' ? 1950000 : 2200000) + (member === 'non-member' ? 100000 : 0);
 }
 export const EARLY_IMPACTOR_CREDIT = 699000;
-export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false) {
+export const GROUP_COMBO_MINIMUM = 20;
+export const GROUP_COMBO_PRICE = 1850000;
+export function programPricing(tier: Tier, member: MemberType, ticket: ProgramTicket, quantity: number, mode: TravelMode, earlyCount: number) {
+  const count = Math.min(quantity, Math.max(0, earlyCount));
+  const regularPrice = mode === 'group' && quantity >= GROUP_COMBO_MINIMUM && ticket === 'combo' ? GROUP_COMBO_PRICE : programPrice(tier, member, ticket);
+  const parts = [
+    { early: true, quantity: count, price: programPrice('early', member, ticket) },
+    { early: false, quantity: quantity - count, price: regularPrice },
+  ].filter(part => part.quantity > 0);
+  return { parts, total: parts.reduce((sum, part) => sum + part.price * part.quantity, 0) };
+}
+export function orderEarlyCount(order: Pick<Order, 'earlyImpactor' | 'earlyImpactorCount'>) {
+  return order.earlyImpactorCount ?? (order.earlyImpactor ? 1 : 0);
+}
+export function orderEarlyCredit(order: Pick<Order, 'earlyImpactor' | 'earlyImpactorCount'>) { return orderEarlyCount(order) * EARLY_IMPACTOR_CREDIT; }
+export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false, earlyCount?: number, mode: TravelMode = 'individual') {
   const early = earlyImpactor || tier === 'early';
-  return Math.max(0, programPrice(early ? 'early' : tier, member, ticket) * quantity + addons.filter(a => a.available !== false && selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - (early ? EARLY_IMPACTOR_CREDIT : 0));
+  const tickets = earlyCount === undefined ? programPrice(early ? 'early' : tier, member, ticket) * quantity : programPricing(tier, member, ticket, quantity, mode, earlyCount).total;
+  const credit = (earlyCount ?? (early ? 1 : 0)) * EARLY_IMPACTOR_CREDIT;
+  return Math.max(0, tickets + addons.filter(a => a.available !== false && selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - credit);
 }
 export function currentTier(date = new Date(), _ticket: ProgramTicket = 'combo'): Tier {
   const cutoff = '2026-12-26T00:00:00+07:00';
@@ -54,6 +71,7 @@ export function currentTier(date = new Date(), _ticket: ProgramTicket = 'combo')
 export type Order = {
   transfers?: string[];
   earlyImpactor?: boolean;
+  earlyImpactorCount?: number;
   programTicket?: ProgramTicket;
   handicap?: string;
   quantity?: number;

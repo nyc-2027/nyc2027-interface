@@ -3,6 +3,15 @@ import assert from 'node:assert/strict';
 import { calculateChatQuote } from '../src/lib/chat-quote';
 const date=new Date('2026-12-22T12:00:00+07:00');
 const base={currency:'VND',language:'vi',member:'unknown',deposit:699000,items:[{id:'stay15',quantity:2,unit:'person'},{id:'stay16',quantity:2,unit:'person'},{id:'culture',quantity:2,unit:'person'},{id:'gala',quantity:2,unit:'person'},{id:'bus_oneway',quantity:2,unit:'person'}]};
+
+test('group quotes share registration pricing and only deduct stated Early headcounts',()=>{
+ const quote={...base,member:'member',deposit:0,earlyImpactor:false,earlyImpactorCount:0,items:[{id:'combo',quantity:20,unit:'person'}]};
+ assert.ok(calculateChatQuote(quote,'vi',date)!.includes('37.000.000'));
+ const mixed=calculateChatQuote({...quote,earlyImpactor:true,earlyImpactorCount:2},'vi',date)!;
+ assert.ok(mixed.includes('35.502.000'));assert.ok(mixed.includes('1.398.000'));
+ assert.ok(calculateChatQuote({...quote,earlyImpactor:true,earlyImpactorCount:2,deposit:1398000},'vi',date)!.includes('35.502.000'));
+ assert.equal(calculateChatQuote({...quote,earlyImpactorCount:21},'vi',date),null);
+});
 test('Early Impactor deducts 699k once per domestic order and never doubles a stated deposit',()=>{
  const quote={...base,member:'member',earlyImpactor:true,deposit:0,items:[{id:'combo',quantity:2,unit:'person'}]};
  assert.ok(calculateChatQuote(quote,'vi',date)!.includes('2.901.000'));

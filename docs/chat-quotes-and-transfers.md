@@ -17,6 +17,8 @@ Gemini trả về ý định báo giá có cấu trúc (`status=quote`) trong c�
 - Package quốc tế tính USD theo bảng giá USD; không tự đổi đơn giá nội địa sang USD.
 - Các báo giá Việt/Anh được định dạng ở server theo ngôn ngữ model trích xuất từ câu hỏi mới nhất, không theo locale trang. Trích xuất có thể cần khách xác nhận lại nếu cách mô tả mơ hồ; không coi đó là đơn đặt chỗ.
 
+Quy tắc đoàn mới nhất trong [group-pricing.md](group-pricing.md): từ 20 người, vé combo thường 1.850.000đ; nếu nêu rõ số người Early thì chỉ các vé đó giữ giá Early và khấu trừ 699.000đ/người (thay cho mặc định một khoản cọc ở trên). Khoản cọc cụ thể vẫn được ưu tiên để tránh trừ trùng.
+
 Ví dụ ảnh BTC: hai người, hai đêm khách sạn 15/16, hai vé Culture và hai vé Gala, cọc 699.000đ, xe một chiều. Tại mức giá hiện tại: phần đã biết còn 6.681.000đ (Member) hoặc 6.881.000đ (Non-member), **chưa gồm xe một chiều**. Đây là fixture kiểm thử, không phải đơn hoặc giao dịch thật.
 
 Các test `tests/chat-quote.test.ts`, `tests/chapters-transfers.test.ts` kiểm tra ví dụ trên, phụ thu, đổi giai đoạn giá combo, đơn vị phòng/căn, dịch vụ chưa có giá, input sai và đủ 8 lịch xe. Không gửi API Gemini thật hoặc xác thực lịch xe/đặt chỗ trong các test này.

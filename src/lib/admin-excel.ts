@@ -1,6 +1,6 @@
 import { transferLabels } from './transfers';
 import ExcelJS from 'exceljs';
-import { EARLY_IMPACTOR_CREDIT, addons, programTicketLabel } from './event';
+import { orderEarlyCount, orderEarlyCredit, addons, programTicketLabel } from './event';
 import type { AdminRegistration } from './admin-registrations';
 export const registrationStatus = { pending: 'Chờ thanh toán', reported: 'Chờ đối soát', confirmed: 'Đã xác nhận' };
 export function registrationWorkbook() {
@@ -16,7 +16,7 @@ export function registrationWorkbook() {
 }
 export function appendRegistration(sheet: ExcelJS.Worksheet, row: AdminRegistration) {
   const o = row.order_data;
-  sheet.addRow({ id: row.id, date: new Date(row.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), name: o.name, email: o.email, phone: o.phone, chapter: o.chapter, country: o.country || '', mode: o.currency === 'USD' ? 'Quốc tế' : o.travelMode === 'group' ? 'Theo đoàn' : 'Cá nhân', quantity: o.quantity ?? 1, combo: programTicketLabel(o), services: [...addons.filter(a => o.addons.includes(a.id)).map(a => a.name), ...transferLabels(o.transfers).map(label => 'Chuyến xe: ' + label)].join('; '), handicap: o.handicap || '', total: o.total, currency: o.currency || 'VND', amount: row.payment_data.amount, reference: row.payment_data.transferContent, status: registrationStatus[row.status], receipt: row.receipt_path || '', note: o.note, earlyImpactor: o.earlyImpactor ? 'Có' : 'Không', earlyImpactorCredit: o.earlyImpactor ? EARLY_IMPACTOR_CREDIT : 0 });
+  sheet.addRow({ id: row.id, date: new Date(row.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }), name: o.name, email: o.email, phone: o.phone, chapter: o.chapter, country: o.country || '', mode: o.currency === 'USD' ? 'Quốc tế' : o.travelMode === 'group' ? 'Theo đoàn' : 'Cá nhân', quantity: o.quantity ?? 1, combo: programTicketLabel(o), services: [...addons.filter(a => o.addons.includes(a.id)).map(a => a.name), ...transferLabels(o.transfers).map(label => 'Chuyến xe: ' + label)].join('; '), handicap: o.handicap || '', total: o.total, currency: o.currency || 'VND', amount: row.payment_data.amount, reference: row.payment_data.transferContent, status: registrationStatus[row.status], receipt: row.receipt_path || '', note: o.note, earlyImpactor: o.earlyImpactor ? `Có · ${orderEarlyCount(o)} người` : 'Không', earlyImpactorCredit: orderEarlyCredit(o) });
   // Text is written as literal strings, never as executable Excel formulas.
   for (const key of ['id', 'phone', 'handicap', 'reference']) sheet.getRow(sheet.rowCount).getCell(key).numFmt = '@';
   for (const key of ['total', 'amount']) sheet.getRow(sheet.rowCount).getCell(key).numFmt = '#,##0.##';
