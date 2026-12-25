@@ -1,6 +1,6 @@
 # Đồng bộ đăng ký sang Google Sheets
 
-Supabase là dữ liệu chính. Sheets là bản sao phục vụ BTC, không dùng để sửa ngược trạng thái thanh toán. Phạm vi là **đơn đăng ký sự kiện**, không gồm tài khoản game Impactor Challenge.
+Supabase là dữ liệu chính. Sheets là bản sao phục vụ BTC, không dùng để sửa ngược trạng thái thanh toán. Phạm vi gồm **đơn đăng ký sự kiện** và **đăng ký Culture Night** trên hai tab riêng, không gồm tài khoản game Impactor Challenge.
 
 Nội dung chuyển khoản cho đơn mới là `NYC27 <Tên> <Số điện thoại>`, ví dụ `NYC27 SON 0852187503`. Tên chỉ lấy từ cuối, viết hoa không dấu; SĐT bỏ dấu cách và ký tự phân cách, giữ số 0 đầu. QR, email và Sheets đều dùng `payment_data.transferContent` đã lưu. Đơn cũ giữ nội dung ban đầu, không tự viết lại khi gửi nhắc hoặc đồng bộ. Mã đơn vẫn là khóa đồng bộ duy nhất.
 
@@ -13,6 +13,7 @@ Nội dung chuyển khoản cho đơn mới là `NYC27 <Tên> <Số điện tho�
 ```dotenv
 GOOGLE_SHEETS_ID=ID_GIUA_D_VA_EDIT_TRONG_URL_SHEET
 GOOGLE_SHEETS_TAB=Registrations
+GOOGLE_SHEETS_CULTURE_TAB=CultureNight
 GOOGLE_SERVICE_ACCOUNT_EMAIL=nyc-sheets@YOUR_PROJECT.iam.gserviceaccount.com
 GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_KEY\n-----END PRIVATE KEY-----\n"
 SHEETS_SYNC_SECRET=CHUOI_NGAU_NHIEN_DAI_RIENG_CHO_CRON

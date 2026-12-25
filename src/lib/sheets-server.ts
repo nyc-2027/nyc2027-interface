@@ -21,9 +21,13 @@ const safeErrors:Record<string,string>={
 export function sheetsError(error:unknown) { return safeErrors[error instanceof Error?error.message:''] || 'Chưa đồng bộ được Google Sheets. Kiểm tra cấu hình Google và kết nối rồi thử lại; dữ liệu đăng ký vẫn được lưu.'; }
 
 async function writeGoogle(items:QueuedRegistration[]) {
+ return writeGoogleSheet(items,{tab:process.env.GOOGLE_SHEETS_TAB||'Registrations',headers:sheetHeaders,lastColumn:sheetLastColumn,plan:planSheetWrite});
+}
+type GoogleWritePlan={data:{range:string;values:(string|number)[][]}[];requiredRows:number};
+export async function writeGoogleSheet<T>(items:T[],definition:{tab:string;headers:readonly string[];lastColumn:string;plan:(tab:string,header:unknown[],ids:unknown[][],items:T[])=>GoogleWritePlan}) {
  const id=process.env.GOOGLE_SHEETS_ID!;
  if(!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('INVALID_SHEET_ID');
- const tab=process.env.GOOGLE_SHEETS_TAB||'Registrations';
+ const {tab,headers,lastColumn,plan:makePlan}=definition;
  const auth=new JWT({email:process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,key:process.env.GOOGLE_PRIVATE_KEY!.replace(/\\n/g,'\n'),scopes:['https://www.googleapis.com/auth/spreadsheets'],transporterOptions:{timeout:10000,retry:false},eagerRefreshThresholdMillis:60000});
  const token=await auth.getAccessToken();
  if(!token.token) throw new Error('GOOGLE_AUTH_FAILED');
@@ -37,16 +41,16 @@ async function writeGoogle(items:QueuedRegistration[]) {
  const meta=await google('?fields=sheets.properties');
  let properties:Tab|undefined=meta.sheets?.map((s:{properties:Tab})=>s.properties).find((p:Tab)=>p.title===tab);
  if(!properties) {
-  const added=await google(':batchUpdate',{requests:[{addSheet:{properties:{title:tab,gridProperties:{rowCount:1000,columnCount:sheetHeaders.length,frozenRowCount:1}}}}]});
+  const added=await google(':batchUpdate',{requests:[{addSheet:{properties:{title:tab,gridProperties:{rowCount:1000,columnCount:headers.length,frozenRowCount:1}}}}]});
   properties=added.replies[0].addSheet.properties as Tab;
  }
- if(properties.gridProperties.columnCount<sheetHeaders.length) {
-  await google(':batchUpdate',{requests:[{appendDimension:{sheetId:properties.sheetId,dimension:'COLUMNS',length:sheetHeaders.length-properties.gridProperties.columnCount}}]});
+ if(properties.gridProperties.columnCount<headers.length) {
+  await google(':batchUpdate',{requests:[{appendDimension:{sheetId:properties.sheetId,dimension:'COLUMNS',length:headers.length-properties.gridProperties.columnCount}}]});
  }
  const params=new URLSearchParams();
- params.append('ranges',sheetRange(tab,`A1:${sheetLastColumn}1`));params.append('ranges',sheetRange(tab,'A2:A'));
+ params.append('ranges',sheetRange(tab,`A1:${lastColumn}1`));params.append('ranges',sheetRange(tab,'A2:A'));
  const existing=await google(`/values:batchGet?${params}`);
- const plan=planSheetWrite(tab,existing.valueRanges?.[0]?.values?.[0]||[],existing.valueRanges?.[1]?.values||[],items);
+ const plan=makePlan(tab,existing.valueRanges?.[0]?.values?.[0]||[],existing.valueRanges?.[1]?.values||[],items);
  const requests=[];
  if(plan.requiredRows>properties.gridProperties.rowCount) requests.push({appendDimension:{sheetId:properties.sheetId,dimension:'ROWS',length:plan.requiredRows-properties.gridProperties.rowCount}});
  if(requests.length) await google(':batchUpdate',{requests});
