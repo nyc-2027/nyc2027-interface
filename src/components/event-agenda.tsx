@@ -6,6 +6,7 @@ import { LocalizedLink as Link, useLocale } from './locale-provider';
 import { CalendarDays, Clock3 } from './icon';
 import ResortPolicy from './resort-policy';
 import SessionLocation from './session-location';
+import TourContact from './tour-contact';
 
 export default function EventAgenda() {
   const { locale, t } = useLocale();
@@ -60,6 +61,7 @@ export default function EventAgenda() {
                       {session.module && <span className="program-module">{t('Đăng ký riêng')}</span>}
                       <h3>{session.name[locale]}</h3>
                       <p>{session.description[locale]}</p>
+                      <TourContact tourId={session.id} en={locale === 'en'} />
                       <SessionLocation session={session} />
                     </div>
                   </article>

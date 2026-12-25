@@ -5,6 +5,7 @@ import Payment from './payment';
 import { register, restoreBooking, type Booking } from '@/lib/registration-client';
 import ChapterSelect from './chapter-select';
 import TransferPicker from './transfer-picker';
+import TourContact from './tour-contact';
 import ExtraServicesPicker, { ExtraServicesSummary } from './extra-services-picker';
 import { activeExtras, countedServices, type ExtraQuantities } from '@/lib/resort-services';
 import { transferLabels } from '@/lib/transfers';
@@ -129,7 +130,7 @@ export default function Registration() {
     {step === 1 && <form key="activities" className="registration-content" noValidate onSubmit={next}>
       <div className="registration-selection"><strong>Vé và dịch vụ đã chọn</strong><span>{quantity} người · {programTicketNames[programTicket]}</span><button className="back-link" type="button" onClick={() => goToStep(0)}>Đổi vé hoặc dịch vụ</button></div>
       <p className="registration-help">Các hoạt động đều không bắt buộc. Bạn có thể bỏ qua bước này.{travelMode === 'group' ? ` Dịch vụ mặc định áp dụng cho ${quantity} người; tour, phụ thu và dịch vụ resort có số lượng riêng.` : ''}</p>
-      {(['15', '16', '17'] as const).map(day => <fieldset className="service-day-group" key={day}><legend>Ngày {day}/01/2027</legend><div className="cart-addon-list">{availableAddons.filter(item => item.day === day && item.category === 'experience').map(item => addonRow(item))}{upcomingTours.filter(tour => tour.day === day).map(tour => <div className="cart-addon upcoming-tour" key={tour.id}><span>{tour.name.vi}<small>{tour.description.vi}</small></span><strong className="addon-price">Giá sẽ công bố</strong></div>)}</div></fieldset>)}
+      {(['15', '16', '17'] as const).map(day => <fieldset className="service-day-group" key={day}><legend>Ngày {day}/01/2027</legend><div className="cart-addon-list">{availableAddons.filter(item => item.day === day && item.category === 'experience').map(item => addonRow(item))}{upcomingTours.filter(tour => tour.day === day).map(tour => <div className="cart-addon upcoming-tour" key={tour.id}><span>{tour.name.vi}<small>{tour.description.vi}</small><TourContact tourId={tour.id} /></span><strong className="addon-price">Giá sẽ công bố</strong></div>)}</div></fieldset>)}
       <fieldset className="service-day-group"><legend>Hoạt động không gắn ngày</legend>{availableAddons.filter(item => !item.day && item.category === 'experience' && item.id !== 'mineral').map(item => addonRow(item))}<ExtraServicesPicker group="resort" value={extraQuantities} onChange={setExtraQuantities} /></fieldset>
       {totalSummary()}
       {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit">Tiếp tục · Thông tin & tổng kết</button>

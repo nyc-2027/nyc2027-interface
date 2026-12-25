@@ -2,6 +2,7 @@
 import RegistrationSuccess from './registration-success';
 import { upcomingTours } from '@/lib/event-updates';
 import TransferPicker from './transfer-picker';
+import TourContact from './tour-contact';
 
 
 import { useEffect, useState, type FormEvent } from 'react';
@@ -72,7 +73,7 @@ export default function InternationalRegistration() {
           </label>)}
         </fieldset>
         <h3 className="cart-section-title">Optional experiences</h3>
-        {upcomingTours.map(tour => <div className="cart-addon upcoming-tour" key={tour.id}><span>{tour.name.en} · {tour.day} January<small>{tour.description.en}</small></span><strong className="addon-price">Price TBA</strong></div>)}
+        {upcomingTours.map(tour => <div className="cart-addon upcoming-tour" key={tour.id}><span>{tour.name.en} · {tour.day} January<small>{tour.description.en}</small><TourContact tourId={tour.id} en /></span><strong className="addon-price">Price TBA</strong></div>)}
         {internationalAddons.map(item => <label className="cart-addon" key={item.id}><input type="checkbox" checked={extras.includes(item.id)} onChange={e => setExtras(previous => e.target.checked ? [...previous, item.id] : previous.filter(id => id !== item.id))} /><span>{item.name}<small>{item.detail}</small></span><strong className="addon-price">{item.price===0?'Free':`${usd(item.price)} USD`}<small>/ person</small></strong></label>)}
         <label className="cart-addon"><input type="checkbox" checked={golf} onChange={e => setGolf(e.target.checked)} /><span>Golf Tournament<small>12:00 · 15 January 2027 · Tràng An Golf & Resort</small></span><strong className="addon-price">{usd(golfPrice)} USD<small>/ person</small></strong></label>
         {(['15', '16'] as const).map(day => <details className="extra-services-picker" key={day}><summary>Room &amp; buffet supplements · {day} January</summary><ExtraServicesPicker en group={`stay${day}`} value={extraServices} onChange={setExtraServices} /></details>)}

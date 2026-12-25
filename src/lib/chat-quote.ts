@@ -45,14 +45,15 @@ export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=n
   else label+=` × ${count}${villa?(en?' villa(s)':' căn'):''}`;
   lines.push({label,prices});
  }
- if(!lines.length)return en?`No published price is available for these services${unknown.size ? ': '+[...unknown].join(', ') : ''}. Please contact the COC at **0941752949**.`:`Các dịch vụ này chưa có giá công bố${unknown.size ? ': '+[...unknown].join(', ') : ''}. Vui lòng liên hệ BTC **0941752949** để báo giá.`;
+ const tourContacts=upcomingTours.filter(tour=>q.items.some(item=>item.id===tour.id)).map(tour=>`[${en?'View tour information':'Xem thông tin tour'}](${tour.infoUrl}) · ${en?'Contact':'Liên hệ'}: ${tour.contact.name} · **${tour.contact.phone}**`);
+ if(!lines.length){const message=en?`No published price is available for these services${unknown.size ? ': '+[...unknown].join(', ') : ''}.`:`Các dịch vụ này chưa có giá công bố${unknown.size ? ': '+[...unknown].join(', ') : ''}.`;return message+'\n\n'+(tourContacts.length?tourContacts.join('\n\n'):(en?'Please contact the COC at **0941752949**.':'Vui lòng liên hệ BTC **0941752949** để báo giá.'));}
  const totals=members.map((_,i)=>lines.reduce((sum,line)=>sum+line.prices[i],0));
  const header=en?'| Item | Amount |\n|---|---:|':'| Hạng mục | Thành tiền |\n|---|---:|';
  const rows=lines.map(line=>`| ${line.label} | ${format(line.prices[0])} |`);
  rows.push(`| **${en?'Subtotal':'Tạm tính'}** | **${format(totals[0])}** |`);
  if(credit){rows.push(`| ${earlyCredit?`Early Impactor (${earlyCount})`:en?'Deposit you stated':'Cọc bạn cung cấp'} | −${format(credit)} |`);}
  rows.push(`| **${en?'Remaining estimate':'Còn lại tạm tính'}** | **${format(Math.max(0,totals[0]-credit))}** |`);
- const notes=[];
+ const notes=[...tourContacts];
  if(unknown.size)notes.push(en?`**Not included:** ${[...unknown].join(', ')} — price needs COC confirmation; the amount above is a subtotal, not the final balance.`:`**Chưa gồm:** ${[...unknown].join(', ')} — cần BTC xác nhận giá; số trên chưa phải tổng thanh toán cuối.`);
  if(q.items.some(item=>item.id.startsWith('villa')))notes.push(en?'Villa registration requires at least 8 delegates.':'Đăng ký Villa yêu cầu đoàn tối thiểu 8 người.');
  if(credit)notes.push(en?'The stated deposit or credit is an assumption for this estimate, not a payment confirmation. Early Impactor credit is per stated Early delegate; a stated deposit replaces that credit.':'Khoản cọc hoặc khấu trừ tính theo thông tin bạn cung cấp, chưa phải xác nhận BTC đã nhận tiền. Early Impactor khấu trừ theo số người đã nêu; khoản cọc cụ thể thay thế khoản này.');
