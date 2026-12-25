@@ -11,6 +11,8 @@ test('chat rejects oversized histories, invalid roles and empty questions', () =
 });
 test('event context includes current ticket prices, revised golf date and support contact', () => {
   const context = eventChatContext('vi');
+  assert.ok(context.includes('17 SDGs Costume Challenge'));
+  assert.ok(context.includes('https://nyc2027.jci.vn/17SDGs-COSTUME-RUNWAY'));
   assert.ok(context.includes('0941752949'));
   assert.ok(context.includes('12:00 ngày 15/01/2027'));
   assert.ok(context.includes('450000'));
@@ -31,10 +33,10 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('mixed groups must confirm membership'));
   assert.ok(context.includes('1850000'));
   for (const price of ['1800000', '850000', '950000']) assert.ok(context.includes(price));
-  assert.ok(context.length < 15000);
+  assert.ok(context.length < 16500);
   for (const locale of ['vi', 'en'] as const) {
     const prompt = eventChatContext(locale);
-    assert.ok(prompt.length < 15000);
+    assert.ok(prompt.length < 16500);
     assert.ok(prompt.includes('Detect the natural language of the latest USER message'));
     assert.ok(prompt.includes('English question => English answer'));
     assert.ok(!prompt.includes('Respond in Vietnamese.'));

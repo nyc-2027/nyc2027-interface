@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { LocalizedLink as Link, useLocale } from './locale-provider';
 import EventAgenda from './event-agenda';
+import CultureNightCallout from './culture-night-callout';
 import EventUpdates from './event-updates';
 import { BusFront, CalendarDays, ChevronDown, Compass, Hotel, MapPin, Menu, MessageCircle, Plus, Sparkles, Ticket, X } from './icon';
 import HeroVideo from './hero-video';
@@ -63,6 +64,7 @@ export default function EventLanding() {
       <StoryChapters />
 
       <EventAgenda />
+      <CultureNightCallout />
 
 
 
