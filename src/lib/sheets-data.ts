@@ -1,3 +1,4 @@
+import { extraDescriptions } from './resort-services';
 import { orderEarlyCount, orderEarlyCredit, addons, programTicketLabel } from './event';
 import { internationalAddons } from './international';
 import type { AdminRegistration } from './admin-registrations';
@@ -9,6 +10,8 @@ const date = (value: string | null) => value ? new Date(value).toLocaleString('v
 export function registrationSheetRow(row: AdminRegistration): (string | number)[] {
  const o=row.order_data;
  const services=o.addons.map(id => (o.currency==='USD' ? internationalAddons.find(a=>a.id===id)?.name : undefined) || addons.find(a=>a.id===id)?.name || id);
+ for (const [id, count] of Object.entries(o.serviceCounts ?? {})) { const index = o.addons.indexOf(id); if (index >= 0) services[index] += ' x ' + count; }
+ services.push(...extraDescriptions(o.extraServices));
  services.push(...transferLabels(o.transfers).map(label => `Chuyến xe: ${label}`));
  return [row.id,date(row.created_at),o.name,o.email,o.phone,o.chapter||'',o.country||'',o.currency==='USD'?'Quốc tế':o.travelMode==='group'?'Theo đoàn':'Cá nhân',o.quantity??1,programTicketLabel(o),services.join('; '),o.handicap||'',o.total,o.currency||'VND',row.payment_data.amount,row.payment_data.transferContent,{pending:'Chờ thanh toán',reported:'Chờ đối soát',confirmed:'Đã xác nhận'}[row.status],row.receipt_path?'Có':'Không',o.note||'',o.member==='member'?'JCI Member':'Non-member',date(row.reported_at),o.earlyImpactor?(o.earlyImpactorCount===undefined?'Có':`Có · ${orderEarlyCount(o)} người`):'Không',orderEarlyCredit(o)];
 }

@@ -1,5 +1,6 @@
+import { upcomingTours } from './event-updates';
 export type LocalizedText = { vi: string; en: string };
-export type Session = { id: string; time: string; name: LocalizedText; description: LocalizedText; module?: boolean; venue?: 'golf' | 'tour' | 'cuc-phuong' };
+export type Session = { id: string; time: string; name: LocalizedText; description: LocalizedText; module?: boolean; venue?: 'golf' | 'tour' | 'cuc-phuong' | 'unannounced' };
 type ProgramDay = { date: string; weekday: LocalizedText; theme: LocalizedText; sessions: Session[] };
 
 // Program supplied in Agenda.md. Times remain provisional until confirmed by COC.
@@ -64,6 +65,7 @@ export const program: ProgramDay[] = [
         vi: 'Sự kiện tại Wyndham Grand Vedana Ninh Bình. Tham dự miễn phí, đăng ký theo nhu cầu.',
         en: 'An event at Wyndham Grand Vedana Ninh Binh. Free admission; optional registration.',
       } },
+      ...upcomingTours.map(tour => ({ id: tour.id, time: 'TBC', venue: 'unannounced' as const, name: tour.name, description: tour.description })),
     ],
   },
 ];

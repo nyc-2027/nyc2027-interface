@@ -38,7 +38,7 @@ test('total includes each selected service once and ignores unknown service IDs'
   assert.equal(calculateTotal('priority', 'member', []), 1950000);
   assert.equal(calculateTotal('priority', 'member', ['bus', 'stay15', 'stay16']), 4190000);
   assert.equal(calculateTotal('priority', 'non-member', ['bus', 'bus', 'unknown']), 2550000);
-  assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 24640000);
+  assert.equal(calculateTotal('impactor', 'member', addons.map(a => a.id)), 24690000);
 });
 test('Priority includes all of December 25 and switches at midnight Vietnam time on December 26', () => {
   assert.equal(currentTier(new Date('2026-12-21T00:00:00+07:00')), 'priority');
@@ -68,7 +68,7 @@ test('accommodation visibility follows travel mode and free events do not add fe
   assert.ok(!addonsForMode('individual').some(a => a.id.startsWith('villa')));
   assert.ok(addonsForMode('group').some(a => a.id.startsWith('stay')));
   assert.equal(calculateTotal('priority', 'member', ['ga01', 'thanglong', 'awards']), 1950000);
-  assert.equal(calculateTotal('priority', 'member', ['tour15', 'mineral']), 2800000);
+  assert.equal(calculateTotal('priority', 'member', ['tour15', 'mineral']), 2850000);
 });
 
 test('group services are manually selected and hotel pricing is per person', () => {
@@ -94,7 +94,7 @@ test('confirmed revenue keeps USD and legacy VND orders in their own currencies'
 
 test('program follows the revised schedule including Gala Night and morning pickleball', () => {
   assert.deepEqual(program.map(day => day.sessions.map(session => session.time)), [
-    ['12:00', '13:00–17:00', '14:00', '18:00'], ['08:30', '08:30', '13:00', '16:30', '18:30'], ['08:00', '08:00–12:00'],
+    ['12:00', '13:00–17:00', '14:00', '18:00'], ['08:30', '08:30', '13:00', '16:30', '18:30'], ['08:00', '08:00–12:00', 'TBC'],
   ]);
   assert.equal(programSession('golf').time, '12:00');
   assert.equal(programSession('tour15').venue, 'tour');

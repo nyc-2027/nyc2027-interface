@@ -1,13 +1,17 @@
 'use client';
+import RegistrationSuccess from './registration-success';
+import { upcomingTours } from '@/lib/event-updates';
 import TransferPicker from './transfer-picker';
-import { transferLabels } from '@/lib/transfers';
+
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { register, restoreBooking, type Booking } from '@/lib/registration-client';
 import { internationalAddons, internationalGolfPriceUsd, internationalPackages, delegateBenefits, experienceBenefits, usd, type InternationalPackageId } from '@/lib/international';
-import { currentTier, type Order } from '@/lib/event';
+import { currentTier, money, type Order } from '@/lib/event';
+import ExtraServicesPicker, { ExtraServicesSummary } from './extra-services-picker';
+import { extraTotal, type ExtraQuantities } from '@/lib/resort-services';
 import { Check, ShieldCheck, Ticket } from './icon';
-import { LocalizedLink as Link } from './locale-provider';
+
 
 export default function InternationalRegistration() {
   const [packageId, setPackageId] = useState<InternationalPackageId>('delegate');
@@ -17,6 +21,8 @@ export default function InternationalRegistration() {
   const selectedPackage = internationalPackages.find(item => item.id === packageId)!;
   const [golf, setGolf] = useState(false);
   const [extras, setExtras] = useState<string[]>([]);
+  const [extraServices, setExtraServices] = useState<ExtraQuantities>({});
+  const extrasVnd = extraTotal(extraServices);
   const [transfers, setTransfers] = useState<string[]>([]);
   const extrasUsd = internationalAddons.filter(item => extras.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
   const extrasLabel = internationalAddons.filter(item => extras.includes(item.id)).map(item => item.name).join(' + ');
@@ -35,6 +41,7 @@ export default function InternationalRegistration() {
       phone: String(form.get('phone') ?? '').trim(), chapter: String(form.get('chapter') ?? '').trim(),
       note: String(form.get('note') ?? '').trim(), country: String(form.get('country') ?? '').trim(),
       transfers,
+      extraServices,
       tier: currentTier(), member: 'non-member', travelMode: 'group', addons: [...(golf ? ['golf'] : []), ...extras], currency: 'USD',
       handicap: golf ? String(form.get('handicap') ?? '') : undefined,
       internationalPackageId: packageId, total: displayTotal, status: 'pending', createdAt: new Date().toISOString(),
@@ -65,12 +72,17 @@ export default function InternationalRegistration() {
           </label>)}
         </fieldset>
         <h3 className="cart-section-title">Optional experiences</h3>
+        {upcomingTours.map(tour => <div className="cart-addon upcoming-tour" key={tour.id}><span>{tour.name.en} · {tour.day} January<small>{tour.description.en}</small></span><strong className="addon-price">Price TBA</strong></div>)}
         {internationalAddons.map(item => <label className="cart-addon" key={item.id}><input type="checkbox" checked={extras.includes(item.id)} onChange={e => setExtras(previous => e.target.checked ? [...previous, item.id] : previous.filter(id => id !== item.id))} /><span>{item.name}<small>{item.detail}</small></span><strong className="addon-price">{item.price===0?'Free':`${usd(item.price)} USD`}<small>/ person</small></strong></label>)}
         <label className="cart-addon"><input type="checkbox" checked={golf} onChange={e => setGolf(e.target.checked)} /><span>Golf Tournament<small>12:00 · 15 January 2027 · Tràng An Golf & Resort</small></span><strong className="addon-price">{usd(golfPrice)} USD<small>/ person</small></strong></label>
+        {(['15', '16'] as const).map(day => <details className="extra-services-picker" key={day}><summary>Room &amp; buffet supplements · {day} January</summary><ExtraServicesPicker en group={`stay${day}`} value={extraServices} onChange={setExtraServices} /></details>)}
+        <details className="extra-services-picker"><summary>Accompanying children · Tour on 15 January</summary><ExtraServicesPicker en group="tour15" value={extraServices} onChange={setExtraServices} /></details>
+        <ExtraServicesPicker en group="resort" value={extraServices} onChange={setExtraServices} />
+        <p className="registration-help">Resort services and room supplements are priced in VND and included in this registration. Your confirmation converts them using the COC exchange rate.</p>
         <TransferPicker en value={transfers} onChange={setTransfers}/><div className="international-terms"><h3>Before you book</h3><ul><li>Airport transfers operate on the COC group schedule.</li><li>Flights, extra nights, single-room upgrades and private transfers outside the group schedule are not included.</li><li>No lunch on 17 January.</li></ul><p>USD converted at the current exchange rate</p></div>
-        <div className="cart-total"><span>{selectedPackage.name}<small>01 delegate · Twin sharing{golf ? ' · Golf included' : ''}{extrasLabel ? ' · ' + extrasLabel : ''}</small></span><strong>{usd(displayTotal)} USD</strong></div>
+        <div className="cart-total"><span>{selectedPackage.name}<small>01 delegate · Twin sharing{golf ? ' · Golf included' : ''}{extrasLabel ? ' · ' + extrasLabel : ''}</small></span><strong>{usd(displayTotal)} USD{extrasVnd > 0 && <small> + {money(extrasVnd)}</small>}</strong></div>
 
-        <button className="button navy full" onClick={() => setStep(1)}>Continue to delegate details</button>
+        <button className="button navy full" onClick={event => { const invalid = event.currentTarget.closest('.registration-content')?.querySelector<HTMLInputElement>('input:invalid'); if (invalid) { invalid.reportValidity(); return; } setStep(1); }}>Continue to delegate details</button>
       </div>}
       {step === 1 && <form className="registration-content" onSubmit={submit}>
         <div className="form-grid">
@@ -83,22 +95,12 @@ export default function InternationalRegistration() {
           <label className="field full-field">Travel and dietary notes<textarea name="note" rows={3} maxLength={1000} placeholder="Flight details, dietary requirements, room sharing or other support…" /></label>
         </div>
         <label className="consent"><input type="checkbox" required />I consent to storing my registration details for event organisation and payment reconciliation.</label>
-        <div className="order-mini-summary"><Ticket size={20} /><span>{selectedPackage.name}{golf ? ' + Golf' : ''}{extrasLabel ? ' + ' + extrasLabel : ''}</span><strong>{usd(displayTotal)} USD</strong></div>
+        <dl className="experience-details"><ExtraServicesSummary en value={extraServices} /></dl>
+        <div className="order-mini-summary"><Ticket size={20} /><span>{selectedPackage.name}{golf ? ' + Golf' : ''}{extrasLabel ? ' + ' + extrasLabel : ''}</span><strong>{usd(displayTotal)} USD{extrasVnd > 0 && <small> + {money(extrasVnd)}</small>}</strong></div>
         <button className="button navy full" type="submit" disabled={busy}>{busy ? 'Submitting…' : 'Complete registration'}</button>
         <button className="back-link" type="button" onClick={() => setStep(0)}>Back to packages</button>
       </form>}
-      {step === 2 && booking && <div className="registration-content" role="status">
-        <h3>Thank you, {booking.order.name}!</h3>
-        <p>Your registration has been received.</p>
-        <dl className="experience-details">
-          <div><dt>Registration ID</dt><dd>{booking.order.id}</dd></div>
-          <div><dt>Package</dt><dd>{internationalPackages.find(item => item.id === booking.order.internationalPackageId)?.name}{booking.order.addons.includes('golf') ? ' + Golf' : ''}{internationalAddons.filter(item => booking.order.addons.includes(item.id)).map(item => ' + ' + item.name).join('')}</dd></div>
-          <div><dt>Email</dt><dd>{booking.order.email}</dd></div>{transferLabels(booking.order.transfers,true).map(label => <div key={label}><dt>Transfer</dt><dd>{label}</dd></div>)}
-          <div><dt>Total</dt><dd>{usd(booking.order.total)} USD</dd></div>
-        </dl>
-        <p>Payment has not been confirmed. For payment arrangements or assistance, please contact the COC at <a href="tel:+84941752949">+84 941 752 949</a> (Đỗ Diệu Linh).</p>
-        <Link className="button navy full" href="/">Back to the event</Link>
-      </div>}
+      {step === 2 && booking && <RegistrationSuccess booking={booking} english />}
       {error && <p className="form-error" role="alert">{error}</p>}
     </section>
   );

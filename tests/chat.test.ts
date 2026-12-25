@@ -15,7 +15,8 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('12:00 ngày 15/01/2027'));
   assert.ok(context.includes('450000'));
   assert.ok(context.includes('Launching JIB & Global Citizens Awards'));
-  assert.ok(context.includes('Heritage Tour sáng 17/01 chưa triển khai'));
+  assert.ok(context.includes('Ngày 17/01/2027 thêm Tour Vén Cửa'));
+  assert.ok(context.includes('https://zalo.me/g/n8pywouh0nfzcylfoe0r'));
   assert.ok(context.includes('1050000'));
   assert.ok(context.includes('Combo Priority through 25/12/2026'));
   assert.ok(context.includes('Impactor from 26/12/2026'));
@@ -30,10 +31,10 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('mixed groups must confirm membership'));
   assert.ok(context.includes('1850000'));
   for (const price of ['1800000', '850000', '950000']) assert.ok(context.includes(price));
-  assert.ok(context.length < 12000);
+  assert.ok(context.length < 15000);
   for (const locale of ['vi', 'en'] as const) {
     const prompt = eventChatContext(locale);
-    assert.ok(prompt.length < 12000);
+    assert.ok(prompt.length < 15000);
     assert.ok(prompt.includes('Detect the natural language of the latest USER message'));
     assert.ok(prompt.includes('English question => English answer'));
     assert.ok(!prompt.includes('Respond in Vietnamese.'));

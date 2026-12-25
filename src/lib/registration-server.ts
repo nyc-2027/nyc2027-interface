@@ -3,6 +3,7 @@ import { addons, calculateTotal, currentTier, servicesForMode, type Order, type 
 import { internationalPackages, internationalGolfPriceUsd, internationalAddons } from './international';
 import { jciChapters } from './chapters';
 import { validateTransfers } from './transfers';
+import { validateExtras, validateServiceCounts, extraTotal } from './resort-services';
 
 export function digest(token: string) { return createHash('sha256').update(token).digest('hex'); }
 export async function supabase(path: string, init: RequestInit = {}) {
@@ -56,13 +57,19 @@ export function buildRegistration(input: Record<string, unknown>) {
   const country = text('country', 100, international);
   const rate = Number(process.env.USD_VND_RATE || 26000);
   if (!Number.isFinite(rate) || rate <= 0) throw new Error('Invalid exchange rate');
+  const extraServices = validateExtras(input.extraServices, selected, international);
+  const serviceCounts = validateServiceCounts(input.serviceCounts, selected, quantity);
+  if (international && Object.keys(serviceCounts).length) throw new Error('Invalid international service counts');
+  const extrasVnd = extraTotal(extraServices);
   const golfUsd = international && selected.includes('golf') ? internationalGolfPriceUsd : 0;
   const extrasUsd = internationalAddons.filter(item => selected.includes(item.id)).reduce((sum, item) => sum + item.price, 0);
-  const total = international ? Math.round((pack!.price + extrasUsd + golfUsd) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket, earlyImpactor, legacyEarlySelection ? undefined : earlyImpactorCount, travelMode);
+  const total = international ? Math.round((pack!.price + extrasUsd + golfUsd + extrasVnd / rate) * 100) / 100 : calculateTotal(tier, member, selected, quantity, programTicket as ProgramTicket, earlyImpactor, legacyEarlySelection ? undefined : earlyImpactorCount, travelMode, extraServices, serviceCounts);
   const order: Order = { earlyImpactor, earlyImpactorCount, programTicket: international ? undefined : programTicket as ProgramTicket, handicap, quantity, id: `NYC27-${randomBytes(8).toString('hex').toUpperCase()}`, name: text('name', 120, true), email, phone: text('phone', 30, true), chapter, country, note: text('note', 1000), member, tier, travelMode, addons: selected, total, currency: international ? 'USD' : 'VND', ...(international ? { internationalPackageId: pack!.id } : {}), status: 'pending', createdAt: new Date().toISOString() };
   order.transfers = transfers;
+  order.extraServices = extraServices;
+  order.serviceCounts = serviceCounts;
   if (legacyEarlySelection) delete order.earlyImpactorCount;
-  const amount = international ? Math.round((pack!.price + extrasUsd + golfUsd) * rate) : total;
+  const amount = international ? Math.round((pack!.price + extrasUsd + golfUsd) * rate) + extrasVnd : total;
   // Use only the final name word; bank references are uppercase, without accents.
   const givenName = order.name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase().match(/[A-Z]+/g)?.at(-1) || 'KHACH';
   const phone = order.phone.replace(/\D/g, '');

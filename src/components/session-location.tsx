@@ -7,6 +7,7 @@ import { MapPin } from './icon';
 export default function SessionLocation({ session }: { session: Session }) {
   const { locale } = useLocale();
   const en = locale === 'en';
+  if (session.venue === 'unannounced') return <p className="session-location">{en ? 'Location to be announced' : 'Địa điểm sẽ được công bố'}</p>;
   const name = session.venue === 'golf' ? 'Tràng An Golf & Resort'
     : session.venue === 'tour' ? 'Bái Đính – Tràng An'
     : session.venue === 'cuc-phuong' ? (en ? 'Cuc Phuong National Park' : 'Vườn quốc gia Cúc Phương')

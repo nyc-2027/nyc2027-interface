@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { program } from '@/lib/agenda';
 import { LocalizedLink as Link, useLocale } from './locale-provider';
 import { CalendarDays, Clock3 } from './icon';
+import ResortPolicy from './resort-policy';
 import SessionLocation from './session-location';
 
 export default function EventAgenda() {
@@ -54,7 +55,7 @@ export default function EventAgenda() {
               <div className="program-timeline" key={activeDay}>
                 {selectedDay.sessions.map(session => (
                   <article className="program-session" key={session.id}>
-                    <time dateTime={['AM', 'PM'].includes(session.time) ? `2027-01-${selectedDay.date}` : `2027-01-${selectedDay.date}T${session.time}:00+07:00`}><Clock3 size={16} />{session.time === 'AM' ? (locale === 'en' ? 'Morning' : 'Sáng') : session.time === 'PM' ? (locale === 'en' ? 'Afternoon' : 'Chiều') : session.time}</time>
+                    <time dateTime={['AM', 'PM', 'TBC'].includes(session.time) ? `2027-01-${selectedDay.date}` : `2027-01-${selectedDay.date}T${session.time}:00+07:00`}><Clock3 size={16} />{session.time === 'TBC' ? (locale === 'en' ? 'Time TBA' : 'Chờ công bố giờ') : session.time === 'AM' ? (locale === 'en' ? 'Morning' : 'Sáng') : session.time === 'PM' ? (locale === 'en' ? 'Afternoon' : 'Chiều') : session.time}</time>
                     <div>
                       {session.module && <span className="program-module">{t('Đăng ký riêng')}</span>}
                       <h3>{session.name[locale]}</h3>
@@ -69,8 +70,8 @@ export default function EventAgenda() {
         </div>
         <aside className="resort-activities">
           <h3>{locale === 'en' ? 'More experiences at Wyndham' : 'Trải nghiệm thêm tại Wyndham'}</h3>
-          <p><strong>{locale === 'en' ? 'Complimentary: ' : 'Miễn phí: '}</strong>{locale === 'en' ? 'Kayaking, cycling.' : 'Chèo thuyền kayak, đạp xe.'}</p>
-          <p><strong>{locale === 'en' ? 'Additional charge: ' : 'Có tính phí: '}</strong>{locale === 'en' ? 'Go-kart racing, hot mineral bathing, pickleball.' : 'Đua xe go-kart, tắm khoáng nóng, pickleball, bể bơi 4 mùa.'}</p>
+          <ResortPolicy en={locale === 'en'} />
+
           <h3>{locale === 'en' ? 'Amenities at Wyndham' : 'Một số tiện ích tại Wyndham'}</h3>
           <ul>
             <li>{locale === 'en' ? 'Tre Restaurant, Muong Restaurant' : 'Nhà hàng Tre, Nhà hàng Mường'}</li>

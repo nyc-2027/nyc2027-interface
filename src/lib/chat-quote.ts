@@ -1,13 +1,15 @@
 import { EARLY_IMPACTOR_CREDIT,addons,programPricing,currentTier,money,programPrice,programTicketNames,type ProgramTicket } from './event';
 import { internationalAddons,internationalGolfPriceUsd,internationalPackages,usd } from './international';
+import { extraServices } from './resort-services';
+import { upcomingTours } from './event-updates';
 
-export const quoteItemIds=['combo','culture','gala','none',...addons.filter(a=>a.available!==false).map(a=>a.id),'delegate','experience','afterparty','bus_oneway','unknown'];
-export const chatQuoteSchema={type:'object',properties:{earlyImpactorCount:{type:'integer',minimum:0,maximum:1000},earlyImpactor:{type:'boolean'},currency:{type:'string',enum:['VND','USD']},member:{type:'string',enum:['member','non-member','unknown']},language:{type:'string',enum:['vi','en']},deposit:{type:'integer',minimum:0,maximum:10000000000},items:{type:'array',minItems:1,maxItems:12,items:{type:'object',properties:{id:{type:'string',enum:quoteItemIds},quantity:{type:'integer',minimum:1,maximum:1000},unit:{type:'string',enum:['person','room','villa']}},required:['id','quantity','unit'],additionalProperties:false}}},required:['currency','member','language','deposit','earlyImpactor','items'],additionalProperties:false};
+export const quoteItemIds=['combo','culture','gala','none',...addons.filter(a=>a.available!==false).map(a=>a.id),...extraServices.map(a=>a.id),...upcomingTours.map(tour=>tour.id),'delegate','experience','afterparty','bus_oneway','unknown'];
+export const chatQuoteSchema={type:'object',properties:{earlyImpactorCount:{type:'integer',minimum:0,maximum:1000},earlyImpactor:{type:'boolean'},currency:{type:'string',enum:['VND','USD']},member:{type:'string',enum:['member','non-member','unknown']},language:{type:'string',enum:['vi','en']},deposit:{type:'integer',minimum:0,maximum:10000000000},items:{type:'array',minItems:1,maxItems:32,items:{type:'object',properties:{id:{type:'string',enum:quoteItemIds},quantity:{type:'integer',minimum:1,maximum:1000},unit:{type:'string',enum:['person','room','villa']}},required:['id','quantity','unit'],additionalProperties:false}}},required:['currency','member','language','deposit','earlyImpactor','items'],additionalProperties:false};
 type QuoteItem={id:string;quantity:number;unit:'person'|'room'|'villa'};
 type Quote={currency:'VND'|'USD';member:'member'|'non-member'|'unknown';language:'vi'|'en';deposit:number;earlyImpactor?:boolean;earlyImpactorCount?:number;items:QuoteItem[]};
 export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=new Date()):string|null {
  if(!input||typeof input!=='object')return null;const q=input as Quote;
- if(!['VND','USD'].includes(q.currency)||!['member','non-member','unknown'].includes(q.member)||(q.language!==undefined&&!['vi','en'].includes(q.language))||!Number.isSafeInteger(q.deposit)||q.deposit<0||q.deposit>1e10||!Array.isArray(q.items)||!q.items.length||q.items.length>12)return null;
+ if(!['VND','USD'].includes(q.currency)||!['member','non-member','unknown'].includes(q.member)||(q.language!==undefined&&!['vi','en'].includes(q.language))||!Number.isSafeInteger(q.deposit)||q.deposit<0||q.deposit>1e10||!Array.isArray(q.items)||!q.items.length||q.items.length>32)return null;
  const en=(q.language||fallbackLocale)==='en';const format=q.currency==='USD'?usd:money;
  if(q.earlyImpactor!==undefined&&typeof q.earlyImpactor!=='boolean')return null;
  if(q.earlyImpactorCount!==undefined&&(!Number.isInteger(q.earlyImpactorCount)||q.earlyImpactorCount<0||q.earlyImpactorCount>1000))return null;
@@ -18,27 +20,32 @@ export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=n
  const earlyCredit=q.currency==='VND'&&earlyCount>0&&q.deposit===0;
  const credit=earlyCredit?EARLY_IMPACTOR_CREDIT*earlyCount:q.deposit;
  const tickets=['combo','culture','gala','none'];const members=[legacyEarly?'member':q.member] as ('member'|'non-member')[];
- const unknown=new Set<string>();const lines:{label:string;prices:number[]}[]=[];
+ const unknown=new Set<string>();const seen = new Set<string>();const lines:{label:string;prices:number[]}[]=[];
  for(const item of q.items){
   if(!item||!quoteItemIds.includes(item.id)||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000||!['person','room','villa'].includes(item.unit))return null;
+  if(seen.has(item.id))return null;seen.add(item.id);
+  const upcoming = upcomingTours.find(tour => tour.id === item.id);
+  if(upcoming){unknown.add(en ? upcoming.name.en + ' (price to be announced)' : upcoming.name.vi + ' (giá chưa công bố)');continue;}
   const hotel=['stay15','stay16'].includes(item.id);const villa=item.id.startsWith('villa');
   if(item.unit==='room'&&!hotel||item.unit==='villa'&&!villa)return null;
   let count=item.quantity;if(hotel&&item.unit==='room')count*=2;if(villa&&item.unit==='person')count=Math.ceil(count/8);
-  const addon=addons.find(a=>a.id===item.id&&a.available!==false);const pack=internationalPackages.find(a=>a.id===item.id);const extra=internationalAddons.find(a=>a.id===item.id);
-  let label=addon?.name||pack?.name||extra?.name||item.id;
+  const addon=addons.find(a=>a.id===item.id&&a.available!==false);const pack=internationalPackages.find(a=>a.id===item.id);const extra=internationalAddons.find(a=>a.id===item.id);const resort=extraServices.find(a=>a.id===item.id);
+  if(resort && (item.unit!=='person' || item.quantity>(resort.max??1000)))return null;
+  let label=(resort ? en ? resort.en : resort.name : undefined)||addon?.name||pack?.name||extra?.name||item.id;
   let prices:number[];
   if(q.currency==='VND'&&tickets.includes(item.id)){
    label=en?({combo:'Culture Night + Gala Night',culture:'Culture Night',gala:'Gala Night',none:'No program ticket'}[item.id as ProgramTicket]):programTicketNames[item.id as ProgramTicket];
    if(q.earlyImpactorCount!==undefined&&earlyCount>count)return null;
    prices=members.map(member=>legacyEarly?programPrice('early',member,item.id as ProgramTicket)*count:programPricing(currentTier(date,item.id as ProgramTicket),member,item.id as ProgramTicket,count,count>1?'group':'individual',q.earlyImpactorCount??0).total);
-  } else if(q.currency==='VND'&&addon){prices=members.map(()=>addon.price*count);}
+  } else if(q.currency==='VND'&&resort){prices=members.map(()=>resort.price*count);}
+  else if(q.currency==='VND'&&addon){prices=members.map(()=>addon.price*count);}
   else if(q.currency==='USD'&&(pack||extra||item.id==='golf')){prices=members.map(()=>(pack?.price??extra?.price??internationalGolfPriceUsd)*count);}
   else{unknown.add(item.id==='bus_oneway'?(en?'One-way transfer':'Xe một chiều'):(en?'Unpublished service price':'Dịch vụ chưa có giá công bố'));continue;}
   if(hotel&&item.unit==='room')label+=en?` (${item.quantity} room(s), ${count} people)`:` (${item.quantity} phòng, ${count} người)`;
   else label+=` × ${count}${villa?(en?' villa(s)':' căn'):''}`;
   lines.push({label,prices});
  }
- if(!lines.length)return en?'No published price is available for these services. Please contact the COC at **0941752949**.':'Các dịch vụ này chưa có giá công bố. Vui lòng liên hệ BTC **0941752949** để báo giá.';
+ if(!lines.length)return en?`No published price is available for these services${unknown.size ? ': '+[...unknown].join(', ') : ''}. Please contact the COC at **0941752949**.`:`Các dịch vụ này chưa có giá công bố${unknown.size ? ': '+[...unknown].join(', ') : ''}. Vui lòng liên hệ BTC **0941752949** để báo giá.`;
  const totals=members.map((_,i)=>lines.reduce((sum,line)=>sum+line.prices[i],0));
  const header=en?'| Item | Amount |\n|---|---:|':'| Hạng mục | Thành tiền |\n|---|---:|';
  const rows=lines.map(line=>`| ${line.label} | ${format(line.prices[0])} |`);

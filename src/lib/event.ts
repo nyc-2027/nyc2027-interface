@@ -1,3 +1,4 @@
+import { extraTotal, type ExtraQuantities } from './resort-services';
 export const money = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
 export type MemberType = 'member' | 'non-member';
 export type Tier = 'early' | 'priority' | 'impactor';
@@ -28,7 +29,7 @@ export const addons: Addon[] = [
   { id: 'tour15', day: '15', name: 'Tour Bái Đính – Tràng An · 15/01', detail: '13:00–17:00 · 700.000đ/người · Bao gồm phương tiện di chuyển, vé tham quan & trải nghiệm, bữa trưa đặc sản Ninh Bình', price: 700000, category: 'experience' },
   { id: 'tour16', day: '16', name: 'Tour Cúc Phương · Sáng 16/01', detail: '08:30 · Vườn quốc gia Cúc Phương · 450.000đ/người · Bao gồm phương tiện di chuyển, vé tham quan & trải nghiệm, bữa trưa đặc sản Ninh Bình', price: 450000, category: 'experience' },
   { id: 'tour17', day: '17', name: 'Tour · Sáng 17/01', detail: '08:00–12:00 · Bái Đính – Tràng An', price: 700000, category: 'experience', available: false },
-  { id: 'mineral', name: 'Tắm khoáng nóng', detail: '150.000đ/người', price: 150000, category: 'experience' },
+  { id: 'mineral', name: 'Tắm khoáng nóng', detail: '07:00–19:00 · Người lớn 200.000đ/người · Trẻ sơ sinh không được xuống bể', price: 200000, category: 'experience' },
   { id: 'pickleball', day: '17', name: 'Giải Pickleball giao hữu', detail: '08:00 ngày 17/01 · 500.000đ/người', price: 500000, category: 'experience' },
   { id: 'jib', day: '17', name: 'Launching JIB & Global Citizens Awards', detail: '08:00–12:00 ngày 17/01 · Wyndham Grand Vedana · Miễn phí', price: 0, category: 'experience' },
   { id: 'ga01', day: '15', name: 'JCI Vietnam General Assembly 01', detail: 'Chiều 15/01 · Miễn phí', price: 0, category: 'experience' },
@@ -38,6 +39,7 @@ export const addons: Addon[] = [
 ];
 export function addonsForMode(mode: TravelMode) { return addons.filter(a => a.available !== false && (mode === 'group' || !['villa15', 'villa16'].includes(a.id))); }
 export function serviceQuantity(id: string, quantity: number) { return id.startsWith('villa') ? Math.ceil(quantity / 8) : quantity; }
+export function orderServiceQuantity(order: Pick<Order, 'quantity' | 'serviceCounts'>, id: string) { return order.serviceCounts?.[id] ?? serviceQuantity(id, order.quantity ?? 1); }
 export function comboPrice(tier: Tier, member: MemberType) {
   if (tier === 'early') return 1800000;
   return (tier === 'priority' ? 1950000 : 2200000) + (member === 'non-member' ? 100000 : 0);
@@ -58,17 +60,19 @@ export function orderEarlyCount(order: Pick<Order, 'earlyImpactor' | 'earlyImpac
   return order.earlyImpactorCount ?? (order.earlyImpactor ? 1 : 0);
 }
 export function orderEarlyCredit(order: Pick<Order, 'earlyImpactor' | 'earlyImpactorCount'>) { return orderEarlyCount(order) * EARLY_IMPACTOR_CREDIT; }
-export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false, earlyCount?: number, mode: TravelMode = 'individual') {
+export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false, earlyCount?: number, mode: TravelMode = 'individual', extraServices: ExtraQuantities = {}, serviceCounts: ExtraQuantities = {}) {
   const early = earlyImpactor || tier === 'early';
   const tickets = earlyCount === undefined ? programPrice(early ? 'early' : tier, member, ticket) * quantity : programPricing(tier, member, ticket, quantity, mode, earlyCount).total;
   const credit = (earlyCount ?? (early ? 1 : 0)) * EARLY_IMPACTOR_CREDIT;
-  return Math.max(0, tickets + addons.filter(a => a.available !== false && selected.includes(a.id)).reduce((sum, a) => sum + a.price * serviceQuantity(a.id, quantity), 0) - credit);
+  return Math.max(0, tickets + addons.filter(a => a.available !== false && selected.includes(a.id)).reduce((sum, a) => sum + a.price * (serviceCounts[a.id] ?? serviceQuantity(a.id, quantity)), 0) + extraTotal(extraServices) - credit);
 }
 export function currentTier(date = new Date(), _ticket: ProgramTicket = 'combo'): Tier {
   const cutoff = '2026-12-26T00:00:00+07:00';
   return date.getTime() < Date.parse(cutoff) ? 'priority' : 'impactor';
 }
 export type Order = {
+  extraServices?: ExtraQuantities;
+  serviceCounts?: ExtraQuantities;
   transfers?: string[];
   earlyImpactor?: boolean;
   earlyImpactorCount?: number;

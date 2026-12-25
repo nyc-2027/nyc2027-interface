@@ -5,7 +5,10 @@ import Payment from './payment';
 import { register, restoreBooking, type Booking } from '@/lib/registration-client';
 import ChapterSelect from './chapter-select';
 import TransferPicker from './transfer-picker';
+import ExtraServicesPicker, { ExtraServicesSummary } from './extra-services-picker';
+import { activeExtras, countedServices, type ExtraQuantities } from '@/lib/resort-services';
 import { transferLabels } from '@/lib/transfers';
+import { upcomingTours } from '@/lib/event-updates';
 import { EARLY_IMPACTOR_CREDIT, addonsForMode, serviceQuantity, calculateTotal, programPrice, programPricing, GROUP_COMBO_MINIMUM, GROUP_COMBO_PRICE, programTicketNames, tierNames, currentTier, servicesForMode, money, type ProgramTicket, type Addon, type MemberType, type Order, type Tier, type TravelMode } from '@/lib/event';
 import { Check, ShieldCheck, ShoppingBag } from './icon';
 type Guest = { name: string; phone: string; handicap: string };
@@ -26,8 +29,13 @@ export default function Registration() {
   const [ticketCount, setTicketCount] = useState(8);
   const quantity = travelMode === 'group' ? ticketCount : 1;
   const [choices, setChoices] = useState<string[]>([]);
+  const [extraQuantities, setExtraQuantities] = useState<ExtraQuantities>({});
+  const [serviceCounts, setServiceCounts] = useState<ExtraQuantities>({});
   const [transfers, setTransfers] = useState<string[]>([]);
   const selected = servicesForMode(travelMode, choices);
+  const extraServices = activeExtras(extraQuantities, selected);
+  const activeServiceCounts = Object.fromEntries(Object.entries(serviceCounts).filter(([id]) => selected.includes(id)).map(([id, count]) => [id, Math.min(count, quantity)]));
+  const selectedQuantity = (id: string) => activeServiceCounts[id] ?? serviceQuantity(id, quantity);
   const [earlyImpactor, setEarlyImpactor] = useState(false);
   const [groupEarlyCount, setGroupEarlyCount] = useState(0);
   const earlyCount = travelMode === 'group' ? Math.min(quantity, Math.max(0, groupEarlyCount)) : Number(earlyImpactor);
@@ -46,7 +54,7 @@ export default function Registration() {
   const previousStep = useRef(step);
   const availableAddons = addonsForMode(travelMode);
   const selectedAddons = availableAddons.filter(item => selected.includes(item.id));
-  const total = calculateTotal(tier, member, selected, quantity, programTicket, earlyCount > 0, earlyCount, travelMode);
+  const total = calculateTotal(tier, member, selected, quantity, programTicket, earlyCount > 0, earlyCount, travelMode, extraServices, activeServiceCounts);
   const golf = selected.includes('golf');
   useEffect(() => { setPricingDate(new Date()); }, []);
   useEffect(() => { const saved = restoreBooking(false); if (saved) { setBooking(saved); setStep(3); } }, []);
@@ -76,7 +84,7 @@ export default function Registration() {
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     if (!validate(event) || busy) return;
-    const order: Order = { id: '', earlyImpactor: earlyCount > 0, earlyImpactorCount: earlyCount, programTicket, ...representative, chapter: member === 'member' ? memberChapter : representative.chapter, quantity, handicap: golf ? representative.handicap : undefined, travelMode, member, tier, addons: selected, total, status: 'pending', createdAt: '' };
+    const order: Order = { id: '', extraServices, serviceCounts: activeServiceCounts, earlyImpactor: earlyCount > 0, earlyImpactorCount: earlyCount, programTicket, ...representative, chapter: member === 'member' ? memberChapter : representative.chapter, quantity, handicap: golf ? representative.handicap : undefined, travelMode, member, tier, addons: selected, total, status: 'pending', createdAt: '' };
     setBusy(true);
     order.transfers = selected.includes('bus') ? transfers : [];
     try { const saved = await register(order); setBooking(saved); goToStep(3); }
@@ -84,7 +92,16 @@ export default function Registration() {
     finally { setBusy(false); }
   }
   const repField = (key: keyof typeof representative, value: string) => setRepresentative(previous => ({ ...previous, [key]: value }));
-  function addonRow(item: Addon, night?: string) { return <label className="cart-addon" key={item.id}><input type={night ? "radio" : "checkbox"} name={night ? `stay-${night}` : undefined} checked={selected.includes(item.id)} onChange={() => night ? chooseStay(night, item.id) : toggle(item.id)} /><span>{item.name}<small>{item.detail}{item.id.startsWith('villa') && quantity < 8 ? ' · Yêu cầu tối thiểu 8 người' : ''}</small></span><strong className="addon-price">{travelMode === 'group' && item.price > 0 && <small className="addon-calculation">{money(item.price)} × {serviceQuantity(item.id, quantity)} {item.id.startsWith('villa') ? 'căn' : 'người'} =</small>}{item.price === 0 ? 'Miễn phí' : money(item.price * serviceQuantity(item.id, quantity))}</strong></label>; }
+  function addonRow(item: Addon, night?: string) {
+    const count = selectedQuantity(item.id);
+    const tour = item.id === 'tour15' || item.id === 'tour16';
+    const villa = item.id.startsWith('villa');
+    return <div key={item.id}>
+      <label className="cart-addon"><input type={night ? 'radio' : 'checkbox'} name={night ? `stay-${night}` : undefined} checked={selected.includes(item.id)} onChange={() => night ? chooseStay(night, item.id) : toggle(item.id)} /><span>{item.name}<small>{item.detail}{item.id.startsWith('villa') && quantity < 8 ? ' · Yêu cầu tối thiểu 8 người' : ''}</small></span><strong className="addon-price">{item.price > 0 && <small className="addon-calculation">{money(item.price)} × {count} {item.id.startsWith('villa') ? 'căn' : 'người'} =</small>}{item.price === 0 ? 'Miễn phí' : money(item.price * count)}</strong></label>
+      {selected.includes(item.id) && (countedServices as readonly string[]).includes(item.id) && <label className="field service-count-field">{tour ? 'Số người tính giá tour tiêu chuẩn' : villa ? 'Số căn villa' : 'Số người tính giá lưu trú tiêu chuẩn'}<input type="number" min={tour ? 0 : 1} max={quantity} step={1} required value={Number.isFinite(count) ? count : ''} onChange={event => setServiceCounts(previous => ({ ...previous, [item.id]: event.target.value === '' ? NaN : Number(event.target.value) }))} /><small>{tour ? 'Chưa gồm trẻ nhập riêng bên dưới; tránh nhập trùng.' : 'Chưa gồm người ở thêm tính phụ thu bên dưới; tránh nhập trùng.'}</small></label>}
+      {selected.includes(item.id) && tour && <ExtraServicesPicker group={item.id as 'tour15' | 'tour16'} value={extraQuantities} onChange={setExtraQuantities} />}
+    </div>;
+  }
   function chooseStay(night: string, id: string) { setChoices(previous => [...previous.filter(value => value !== `stay${night}` && value !== `villa${night}`), ...(id ? [id] : [])]); }
   function totalSummary() { return <div className="cart-total" aria-live="polite"><span>Tổng cộng <small>{quantity} người tham dự · {programTicketNames[programTicket]}</small></span><strong>{money(total)}</strong></div>; }
   return <section className="registration-card domestic-registration" aria-labelledby="registration-title">
@@ -103,7 +120,7 @@ export default function Registration() {
       <div className="custom-package-options">
         <fieldset className="program-ticket-options"><legend>Vé tham dự chương trình</legend>{(['none', 'combo', 'culture', 'gala'] as ProgramTicket[]).map(ticket => <label className={`cart-addon ${programTicket === ticket ? 'ticket-selected' : ''}`} key={ticket}><input type="radio" name="program-ticket" value={ticket} checked={programTicket === ticket} onChange={() => { setPricingDate(new Date()); setProgramTicket(ticket); }} /><span>{programTicketNames[ticket]}<small>{ticket === 'none' ? 'Chỉ đăng ký các dịch vụ và hoạt động theo nhu cầu' : ticket === 'combo' ? 'Hai đêm chương trình + tiệc tối mỗi đêm + quà tặng' : 'Chương trình và tiệc tối của đêm tương ứng'}</small></span><strong className="addon-price">{quantity > 1 && <small className="addon-calculation">{ticketCalculation(ticket)} =</small>}{money(ticketPricing(ticket).total)}</strong></label>)}<p className="showcase-note">Vé chương trình không bao gồm ăn sáng, ăn trưa, phòng/villa, di chuyển, tour, golf và dịch vụ mua thêm.</p></fieldset>
         <fieldset className="service-day-group"><legend>Di chuyển</legend>{availableAddons.filter(item => item.category === 'transport').map(item => addonRow(item))}<p className="registration-help">Xe khứ hồi Hà Nội – Ninh Bình. Bỏ chọn nếu bạn tự di chuyển.</p>{selected.includes('bus') && <TransferPicker value={transfers} onChange={setTransfers}/>}</fieldset>
-        {(['15', '16'] as const).map(day => <fieldset className="accommodation-night" key={day}><legend>Lưu trú đêm {day}/01</legend><p>Chọn một loại lưu trú cho đêm này.</p><label className="stay-none"><input type="radio" name={`stay-${day}`} checked={!selected.includes(`stay${day}`) && !selected.includes(`villa${day}`)} onChange={() => chooseStay(day, '')} /> Không đăng ký lưu trú</label>{availableAddons.filter(item => item.day === day && item.category === 'stay').map(item => addonRow(item, day))}</fieldset>)}
+        {(['15', '16'] as const).map(day => <fieldset className="accommodation-night" key={day}><legend>Lưu trú đêm {day}/01</legend><p>Chọn một loại lưu trú cho đêm này.</p><label className="stay-none"><input type="radio" name={`stay-${day}`} checked={!selected.includes(`stay${day}`) && !selected.includes(`villa${day}`)} onChange={() => chooseStay(day, '')} /> Không đăng ký lưu trú</label>{availableAddons.filter(item => item.day === day && item.category === 'stay').map(item => addonRow(item, day))}{(selected.includes(`stay${day}`) || selected.includes(`villa${day}`)) && <ExtraServicesPicker group={`stay${day}`} value={extraQuantities} onChange={setExtraQuantities} />}</fieldset>)}
       </div>
       <p className="registration-next-note">Golf, tour, pickleball, tắm khoáng và các sự kiện miễn phí được chọn ở bước tiếp theo.</p>
       {totalSummary()}
@@ -111,9 +128,9 @@ export default function Registration() {
     </form>}
     {step === 1 && <form key="activities" className="registration-content" noValidate onSubmit={next}>
       <div className="registration-selection"><strong>Vé và dịch vụ đã chọn</strong><span>{quantity} người · {programTicketNames[programTicket]}</span><button className="back-link" type="button" onClick={() => goToStep(0)}>Đổi vé hoặc dịch vụ</button></div>
-      <p className="registration-help">Các hoạt động đều không bắt buộc. Bạn có thể bỏ qua bước này.{travelMode === 'group' ? ` Dịch vụ được chọn áp dụng cho toàn bộ ${quantity} người trong đoàn.` : ''}</p>
-      {(['15', '16', '17'] as const).map(day => <fieldset className="service-day-group" key={day}><legend>Ngày {day}/01/2027</legend><div className="cart-addon-list">{availableAddons.filter(item => item.day === day && item.category === 'experience').map(item => addonRow(item))}</div></fieldset>)}
-      <fieldset className="service-day-group"><legend>Hoạt động không gắn ngày</legend>{availableAddons.filter(item => !item.day && item.category === 'experience').map(item => addonRow(item))}</fieldset>
+      <p className="registration-help">Các hoạt động đều không bắt buộc. Bạn có thể bỏ qua bước này.{travelMode === 'group' ? ` Dịch vụ mặc định áp dụng cho ${quantity} người; tour, phụ thu và dịch vụ resort có số lượng riêng.` : ''}</p>
+      {(['15', '16', '17'] as const).map(day => <fieldset className="service-day-group" key={day}><legend>Ngày {day}/01/2027</legend><div className="cart-addon-list">{availableAddons.filter(item => item.day === day && item.category === 'experience').map(item => addonRow(item))}{upcomingTours.filter(tour => tour.day === day).map(tour => <div className="cart-addon upcoming-tour" key={tour.id}><span>{tour.name.vi}<small>{tour.description.vi}</small></span><strong className="addon-price">Giá sẽ công bố</strong></div>)}</div></fieldset>)}
+      <fieldset className="service-day-group"><legend>Hoạt động không gắn ngày</legend>{availableAddons.filter(item => !item.day && item.category === 'experience' && item.id !== 'mineral').map(item => addonRow(item))}<ExtraServicesPicker group="resort" value={extraQuantities} onChange={setExtraQuantities} /></fieldset>
       {totalSummary()}
       {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit">Tiếp tục · Thông tin & tổng kết</button>
       <button className="back-link" type="button" onClick={() => goToStep(0)}>Quay lại chọn dịch vụ</button>
@@ -131,7 +148,8 @@ export default function Registration() {
       </div>
       <section className="registration-order-summary" aria-labelledby="order-summary-title"><div className="registration-summary-heading"><h3 id="order-summary-title"><ShoppingBag size={20} /> Tổng kết đơn đăng ký</h3><button className="registration-edit" type="button" disabled={busy} onClick={() => goToStep(0)}>Chỉnh sửa dịch vụ</button></div><p className="registration-help">Tự chọn dịch vụ · {quantity} người tham dự</p><dl>
         <div><dt>{programTicketNames[programTicket]}<small>{ticketCalculation(programTicket)}</small></dt><dd>{money(ticketPricing(programTicket).total)}</dd></div>
-        {selectedAddons.map(item => <div key={item.id}><dt>{item.name}<small>{item.price === 0 ? 'Miễn phí' : `${money(item.price)} × ${serviceQuantity(item.id, quantity)} ${item.id.startsWith('villa') ? 'căn' : 'người'}`}</small></dt><dd>{item.price === 0 ? 'Miễn phí' : money(item.price * serviceQuantity(item.id, quantity))}</dd></div>)}
+        {selectedAddons.map(item => <div key={item.id}><dt>{item.name}<small>{item.price === 0 ? 'Miễn phí' : `${money(item.price)} × ${selectedQuantity(item.id)} ${item.id.startsWith('villa') ? 'căn' : 'người'}`}</small></dt><dd>{item.price === 0 ? 'Miễn phí' : money(item.price * selectedQuantity(item.id))}</dd></div>)}
+        <ExtraServicesSummary value={extraServices} />
         {selected.includes('bus') && transferLabels(transfers).map(label => <div key={label}><dt>Chuyến xe<small>{label}</small></dt><dd>Đã chọn</dd></div>)}
         {earlyCount > 0 && <div><dt>Đã đặt cọc Early Impactor<small>{money(EARLY_IMPACTOR_CREDIT)} × {earlyCount} người</small></dt><dd>−{money(EARLY_IMPACTOR_CREDIT * earlyCount)}</dd></div>}
       </dl>{totalSummary()}<button className="registration-edit" type="button" disabled={busy} onClick={() => goToStep(1)}>Chỉnh sửa hoạt động</button></section>

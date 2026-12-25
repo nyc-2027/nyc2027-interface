@@ -5,6 +5,7 @@ import { resortGroups } from '@/lib/resort';
 import { LocalizedLink as Link, useLocale } from './locale-provider';
 import { X, ChevronDown } from './icon';
 import './resort-explorer.css';
+import ResortPolicy from './resort-policy';
 
 export default function ResortExplorer() {
   const { locale } = useLocale();
@@ -71,6 +72,7 @@ export default function ResortExplorer() {
             <Link href="/dang-ky" className="resort-book-link">{en ? 'View registration options' : 'Xem lựa chọn đăng ký'} <ChevronDown size={16} /></Link>
           </div>
         </div>
+        <ResortPolicy en={en} />
         <p className="resort-photo-note">{en ? 'Photos provided by the resort. Room types and event arrangements are subject to confirmation by the COC.' : 'Hình ảnh do resort cung cấp. Hạng phòng và bố trí chương trình cụ thể được BTC xác nhận.'}</p>
       </div>
     </div>
