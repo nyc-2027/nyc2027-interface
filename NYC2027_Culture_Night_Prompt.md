@@ -16,7 +16,7 @@ Cuộc thi là sân chơi để các Chi hội JCI Vietnam thể hiện khả n�
 - Đối tượng: 17 Chi hội JCI Vietnam, tham gia trên tinh thần tự nguyện.
 - Mỗi Chi hội đăng ký tối đa 01 tiết mục, không giới hạn số lượng thành viên trình diễn.
 - Mỗi Chi hội được lựa chọn từ 01 đến tối đa 03 SDGs để thể hiện trong phần thi.
-- Hệ thống ưu tiên các Chi hội đăng ký trước. Những SDG đã được đăng ký thành công sẽ tự động khóa, các Chi hội đăng ký sau không thể lựa chọn lại.
+- Mỗi Chi hội bốc ngẫu nhiên 01–03 SDGs từ đủ 17 mục tiêu. Các Chi hội có thể bốc trùng SDGs; trong cùng một tiết mục, các SDGs phải khác nhau.
 - Hình thức dự thi: Trình diễn trang phục kết hợp thuyết minh ý tưởng và ý nghĩa của trang phục gắn với các SDGs đã lựa chọn.
 - Tổng thời lượng trình diễn và thuyết minh tối đa 01 phút 30 giây.
 - Khuyến khích kết hợp bản sắc văn hóa địa phương, màu sắc đặc trưng của SDG và sử dụng vật liệu thân thiện với môi trường.
@@ -102,13 +102,13 @@ Các trạng thái:
 
 - Còn trống: Có thể lựa chọn.
 - Đang chọn: Người dùng đang lựa chọn.
-- Đã đăng ký: Hiển thị Chi hội đã đăng ký và khóa lựa chọn.
+- Đã có Chi hội: Hiển thị tất cả Chi hội đã bốc SDG, vẫn có trong mọi lượt bốc.
 
 Hiển thị bộ đếm:
 
 - Số SDG đã lựa chọn: 0/3.
 - Số SDG đã được đăng ký trên tổng số 17.
-- Số SDG còn khả dụng.
+- Số SDG trong mỗi lượt bốc: luôn đủ 17 mục tiêu.
 - Số Chi hội đã đăng ký.
 
 Thiết kế responsive trên desktop, tablet và mobile.
@@ -117,11 +117,11 @@ Thiết kế responsive trên desktop, tablet và mobile.
 
 - Mỗi Chi hội chỉ được đăng ký thành công một lần.
 - Mỗi Chi hội lựa chọn tối thiểu 01 và tối đa 03 SDGs.
-- Mỗi SDG chỉ được phân bổ cho một Chi hội.
-- Chỉ khóa SDG sau khi đăng ký thành công.
-- Kiểm tra lại trạng thái của toàn bộ SDG được lựa chọn tại backend trước khi xác nhận.
-- Sử dụng database transaction và unique constraints để tránh đăng ký trùng lặp.
-- Nếu một trong các SDG được chọn đã có Chi hội khác đăng ký, thông báo cho người dùng lựa chọn lại.
+- Mỗi SDG có thể được phân bổ cho nhiều Chi hội; chỉ cấm trùng mục tiêu trong cùng một đăng ký.
+- Lưu kết quả bốc khi đăng ký thành công; không khóa SDG đối với Chi hội khác.
+- Backend kiểm tra 1–3 SDGs hợp lệ, khác nhau trong từng đăng ký và mỗi Chi hội chỉ có một tiết mục đang hoạt động.
+- Sử dụng transaction và unique constraints theo Chi hội và cặp (đăng ký, SDG), không đặt unique theo SDG giữa các Chi hội.
+- SDG đã có Chi hội đăng ký vẫn nằm trong mọi lượt bốc tiếp theo.
 - Không lưu đăng ký một phần nếu xảy ra xung đột.
 - Cập nhật trạng thái các SDG theo thời gian thực.
 - Sau khi đăng ký thành công, hiển thị thông tin Chi hội, các SDG đã lựa chọn và hướng dẫn gửi bản thuyết minh song ngữ.
@@ -140,7 +140,7 @@ Chức năng bao gồm:
 - Theo dõi trạng thái đã nộp hoặc chưa nộp bản thuyết minh.
 - Sắp xếp thứ tự trình diễn của các Chi hội.
 - Chỉnh sửa hoặc hủy đăng ký.
-- Tự động mở khóa SDG khi đăng ký bị hủy.
+- Hủy đăng ký chỉ xóa phân bổ của Chi hội đó, không ảnh hưởng Chi hội cùng SDG.
 - Cấu hình thời gian mở và đóng đăng ký.
 - Xuất danh sách đăng ký và nội dung thuyết minh ra Excel.
 
@@ -162,4 +162,4 @@ Hãy trực tiếp triển khai đầy đủ frontend, backend, database migrati
 
 - Thang điểm và quy định không cộng điểm theo số lượng SDG là đề xuất nhằm đảm bảo công bằng.
 - Thời gian tổng duyệt tạm điều chỉnh thành 16h00 ngày 15/01/2027 thay vì 15/12; cần xác nhận trước khi công bố.
-- Vì mỗi Chi hội có thể chọn tối đa 03 SDGs và không được trùng lặp, số Chi hội tham gia thực tế có thể ít hơn 17.
+- Cả 17 Chi hội đều có thể tham gia với 01–03 SDGs; các Chi hội được phép trùng SDGs.

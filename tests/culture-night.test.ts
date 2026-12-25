@@ -56,6 +56,16 @@ test('SDG cards reflect ownership and selection without exposing private fields'
   assert.ok(html.includes('disabled=""'));assert.ok(!html.includes('contact_name'));assert.ok(!html.includes('0971986125'));
  }
 });
+
+test('shared SDG cards list every chapter and stay selectable for admin edits',()=>{
+ const shared={...state,allocations:[{sdg_id:1,chapter_id:1},{sdg_id:1,chapter_id:2}]};
+ for(const en of [false,true]){
+  const html=renderToStaticMarkup(createElement(CultureSdgGrid,{state:shared,selected:[],onChange:()=>{},en,chapterId:3}));
+  assert.ok(html.includes('JCI East Saigon'));assert.ok(html.includes('JCI South Saigon'));
+  assert.ok(!html.includes('disabled=""'));assert.ok(!html.includes('taken'));
+  assert.ok(html.includes(en?'2 chapter(s) drawn':'2 Chi hội đã bốc'));
+ }
+});
 test('draw animation never announces a decorative reel as the confirmed result',()=>{
  for(const en of [false,true]){
   const pending=renderToStaticMarkup(createElement(CultureSdgDraw,{count:3,result:null,en,onComplete:()=>{}}));
@@ -93,4 +103,10 @@ test('Excel includes private narration only for admin export and keeps untrusted
  const admin:CultureAdminState={...state,entries:[{id,chapter_id:1,contact_name:'=HYPERLINK("test")',phone:'0971986125',participants:3,sdgs:[1],script_vi:'=CMD()',script_en:'English narration',performance_order:1,created_at:state.server_time,updated_at:state.server_time,cancelled_at:null,rules_version:'2026-12-25'}]};
  const source=cultureWorkbook(admin);const book=new ExcelJS.Workbook();await book.xlsx.load(await source.xlsx.writeBuffer());
  const sheet=book.getWorksheet('Costume Challenge')!;assert.equal(sheet.getCell('C2').value,admin.entries[0].contact_name);assert.equal(sheet.getCell('C2').type,ExcelJS.ValueType.String);assert.equal(sheet.getCell('D2').value,'0971986125');assert.equal(sheet.getCell('H2').value,'=CMD()');assert.equal(sheet.getCell('I2').value,'English narration');assert.equal(book.getWorksheet('17 SDGs')!.rowCount,18);
+});
+
+test('SDG Excel summary includes every chapter sharing the same goal',()=>{
+ const source=cultureWorkbook({...state,allocations:[{sdg_id:1,chapter_id:1},{sdg_id:1,chapter_id:2}],entries:[]});
+ const cell=String(source.getWorksheet('17 SDGs')!.getCell('B2').value);
+ assert.ok(cell.includes('JCI East Saigon'));assert.ok(cell.includes('JCI South Saigon'));
 });

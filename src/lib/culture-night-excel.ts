@@ -8,6 +8,6 @@ export function cultureWorkbook(state:CultureAdminState){
   sheet.getRow(1).font={bold:true};sheet.autoFilter='A1:L1';sheet.getColumn('phone').numFmt='@';
   // Guest text remains literal strings, never formulas or hyperlinks.
   const allocation=workbook.addWorksheet('17 SDGs');allocation.columns=[{header:'SDG',key:'sdg',width:12},{header:'Chi hội',key:'chapter',width:35}];
-  for(let id=1;id<=17;id++){const owner=state.allocations.find(a=>a.sdg_id===id);allocation.addRow({sdg:id,chapter:state.chapters.find(c=>c.id===owner?.chapter_id)?.name||'Chưa đăng ký'});}
+  for(let id=1;id<=17;id++){const owners=new Set(state.allocations.filter(a=>a.sdg_id===id).map(a=>a.chapter_id));allocation.addRow({sdg:id,chapter:state.chapters.filter(c=>owners.has(c.id)).map(c=>c.name).join('; ')||'Chưa đăng ký'});}
   return workbook;
 }

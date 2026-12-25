@@ -122,5 +122,67 @@ try{
   await call('admin_update',{...input(1,replacement.sdgs),id:replacement.id,script_vi:'Random Việt',script_en:'Random English'},null,'admin@example.test');
   assert.equal((await call('private',{id:replacement.id})).script_en,'Random English');
  });
+
+ const beforeShared=await call('admin_state',{},null,'admin@example.test');
+ await sql(await readFile(new URL('../db/migration/V15__culture_night_shared_sdgs.sql',import.meta.url),'utf8'));
+ await check('shared-goal migration preserves existing entries and private RPC permissions',async()=>{
+  assert.deepEqual((await call('admin_state',{},null,'admin@example.test')).entries,beforeShared.entries);
+  await assert.rejects(()=>sql(`set role service_role;select public.culture_run_internal('register','{}');`),/permission denied/);
+ });
+ await sql('delete from public.culture_audit;delete from public.culture_allocations;delete from public.culture_registrations;');
+ await check('all 17 chapters can draw 3 distinct goals each without exhausting the pool',async()=>{
+  const entries=await Promise.all(Array.from({length:17},(_,index)=>call('register',randomInput(index+1,3))));
+  for(const entry of entries){assert.equal(entry.sdgs.length,3);assert.equal(new Set(entry.sdgs).size,3);assert.ok(entry.sdgs.every(id=>id>=1&&id<=17));}
+  assert.equal(await sql('select count(*) from public.culture_allocations;'),'51');
+  assert.equal(await sql('select count(*) from public.culture_registrations where cancelled_at is null;'),'17');
+  await assert.rejects(()=>call('register',randomInput(1,1)),/CHAPTER_REGISTERED/);
+  await assert.rejects(()=>sql(`insert into public.culture_allocations(sdg_id,registration_id) values(${entries[0].sdgs[0]},${literal(entries[0].id)});`),/duplicate key/);
+ });
+ await check('admin may assign shared SDGs and cancelling one chapter preserves the other',async()=>{
+  const state=await call('admin_state',{},null,'admin@example.test');
+  const [one,two]=state.entries;
+  for(const entry of [one,two])await call('admin_update',{...input(entry.chapter_id,[1,2]),id:entry.id,script_vi:'Shared Việt',script_en:'Shared English'},null,'admin@example.test');
+  const shared=await call('public',{},null);assert.ok(shared.allocations.some(a=>a.sdg_id===1&&a.chapter_id===one.chapter_id));assert.ok(shared.allocations.some(a=>a.sdg_id===1&&a.chapter_id===two.chapter_id));
+  await assert.rejects(()=>call('admin_update',{...input(one.chapter_id,[1,1]),id:one.id,script_vi:'',script_en:''},null,'admin@example.test'),/INVALID/);
+  assert.deepEqual((await call('private',{id:one.id})).sdgs,[1,2]);
+  await call('admin_cancel',{id:one.id},null,'admin@example.test');
+  const after=await call('public',{},null);assert.ok(!after.allocations.some(a=>a.chapter_id===one.chapter_id));assert.ok(after.allocations.some(a=>a.sdg_id===1&&a.chapter_id===two.chapter_id));
+  const rebook=await call('register',randomInput(one.chapter_id,3));assert.equal(rebook.sdgs.length,3);
+ });
+
+ await sql(await readFile(new URL('../db/migration/V16__culture_night_sheets_sync.sql',import.meta.url),'utf8'));
+ const sheets=async(action,data={})=>JSON.parse(await sql(`select public.culture_sheets(${literal(action)},${literal(JSON.stringify(data))}::jsonb);`));
+ await check('Culture Sheets backfills existing entries, leases batches and excludes edit hashes',async()=>{
+  const status=await sheets('status');assert.equal(status.pending,status.total);assert.ok(status.total>=17);
+  const claim=await sheets('claim');assert.ok(claim.items.length>=17);assert.equal((await sheets('claim')).busy,true);
+  for(const item of claim.items){assert.equal(item.registration_id,item.entry_data.id);assert.ok(item.chapter_name);assert.ok(!JSON.stringify(item).includes('edit_token_hash'));}
+  await sheets('ack',{token:claim.token,items:claim.items.map(({registration_id,version})=>({registration_id,version}))});assert.equal((await sheets('status')).pending,0);
+ });
+ await check('Culture Sheets retries Google errors and a stale acknowledgement preserves newer narration',async()=>{
+  const entry=(await call('admin_state',{},null,'admin@example.test')).entries.find(e=>!e.cancelled_at);
+  await call('script',{id:entry.id,script_vi:'First sheet narration',script_en:'First English'});
+  const old=await sheets('claim');assert.equal(old.items.length,1);
+  await call('script',{id:entry.id,script_vi:'Latest sheet narration',script_en:'Latest English'});
+  await sheets('ack',{token:old.token,items:old.items.map(({registration_id,version})=>({registration_id,version}))});assert.equal((await sheets('status')).pending,1);
+  const newer=await sheets('claim');assert.equal(newer.items[0].entry_data.script_vi,'Latest sheet narration');assert.ok(newer.items[0].version>old.items[0].version);
+  await sheets('fail',{token:newer.token,items:newer.items,error:'Google unavailable'});assert.equal((await sheets('status')).pending,1);assert.equal((await sheets('status')).lastError,'Google unavailable');
+  const retry=await sheets('claim');await sheets('ack',{token:retry.token,items:retry.items.map(({registration_id,version})=>({registration_id,version}))});assert.equal((await sheets('status')).pending,0);
+ });
+ await check('Culture Sheets observes SDG admin edits and cancellation without losing other entries',async()=>{
+  const entry=(await call('admin_state',{},null,'admin@example.test')).entries.find(e=>!e.cancelled_at);
+  await call('admin_update',{...input(entry.chapter_id,[3,4]),id:entry.id,script_vi:'Sheet Việt',script_en:'Sheet English'},null,'admin@example.test');
+  let claim=await sheets('claim');assert.deepEqual(claim.items[0].entry_data.sdgs,[3,4]);await sheets('ack',{token:claim.token,items:claim.items});
+  await call('admin_cancel',{id:entry.id},null,'admin@example.test');claim=await sheets('claim');assert.equal(claim.items.length,1);assert.ok(claim.items[0].entry_data.cancelled_at);assert.deepEqual(claim.items[0].entry_data.sdgs,[]);
+  await sheets('ack',{token:claim.token,items:claim.items});assert.equal((await sheets('status')).pending,0);
+ });
+ await check('Culture Sheets leases and private queue remain inaccessible to guest roles',async()=>{
+  for(const role of ['anon','authenticated']){
+   await assert.rejects(()=>sql(`set role ${role};select * from public.culture_sheet_sync;`),/permission denied/);
+   await assert.rejects(()=>sql(`set role ${role};select public.culture_sheets('claim');`),/permission denied/);
+  }
+  const claim=await sheets('claim');await sql("update public.culture_sheet_worker set expires_at=clock_timestamp()-interval '1 second';");
+  await assert.rejects(()=>sheets('ack',{token:claim.token,items:[]}),/LEASE_EXPIRED/);
+  const retry=await sheets('claim');await sheets('ack',{token:retry.token,items:[]});
+ });
  console.log(`${passed} real PostgreSQL integration checks passed.`);
 }finally{if(created)await sql(`drop database ${name};`,'postgres');}

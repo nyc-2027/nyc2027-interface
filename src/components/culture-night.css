@@ -24,7 +24,6 @@
 .culture-sdg:not(:disabled):hover { box-shadow:0 4px 20px #193c5b30; transform:translateY(-2px); }
 .culture-sdg:focus-visible { outline:3px solid #087bff; outline-offset:4px; }
 .culture-sdg.selected { outline:4px solid #0a294b; outline-offset:2px; }
-.culture-sdg.taken { border-color:#8190a1; }
 .culture-sdg-icon { width:100%; height:auto; aspect-ratio:1; object-fit:contain; }
 .culture-sdg-title,.culture-sdg-status,.culture-sdg-chapter { padding:0 10px; overflow-wrap:anywhere; }
 .culture-sdg-title { margin-top:12px; font-size:13px; line-height:1.6; }
@@ -102,3 +101,4 @@
 @media(max-width:1000px){.culture-sdg-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 @media(max-width:760px){.culture-sdg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.culture-rule-columns{grid-template-columns:1fr}.culture-stats{grid-template-columns:repeat(2,1fr)}.culture-nav,.culture-shell{width:calc(100% - 28px)}}
 @media(max-width:480px){.culture-sdg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.culture-sdg-title{font-size:12px}.culture-registration,.culture-rules{padding:18px}.culture-nav .brand{max-width:65%}}
+.culture-toast{position:fixed;z-index:1500;right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));display:flex;align-items:flex-start;gap:12px;width:min(410px,calc(100vw - 32px));padding:16px;color:#eef5ff;background:#0a2457f5;border:1px solid #89e7ff55;border-left:3px solid #89e7ff;border-radius:12px;box-shadow:0 14px 45px #0006;backdrop-filter:blur(18px);font-size:13px;line-height:1.7;animation:culture-toast-in .2s ease-out}.culture-toast>svg{flex-shrink:0;margin-top:2px;color:#89e7ff}.culture-toast>span{flex:1}.culture-toast>button{display:grid;place-items:center;flex-shrink:0;width:28px;height:28px;border-radius:50%;background:#ffffff12;color:inherit}.culture-toast>button:focus-visible{outline:2px solid #89e7ff;outline-offset:3px}@keyframes culture-toast-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@media(max-width:640px){.culture-toast{right:16px;font-size:12px}}@media(prefers-reduced-motion:reduce){.culture-toast{animation:none}}

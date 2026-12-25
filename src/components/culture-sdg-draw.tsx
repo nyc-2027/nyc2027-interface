@@ -19,7 +19,7 @@ export default function CultureSdgDraw({count,result,en,onComplete}:{count:numbe
     <div className="culture-draw-orbit" aria-hidden="true"/>
     <p className="culture-draw-eyebrow">17 COLORS · ONE SHARED IMPACT</p>
     <h3>{revealed?(en?'Your chapter’s colors':'Sắc màu của Chi hội bạn'):(en?'Let your impact unfold':'Khơi mở sắc màu tác động')}</h3>
-    <p className="culture-draw-status" role="status">{revealed?(en?'Registration confirmed. These SDGs are now reserved for your chapter.':'Đăng ký thành công. Các SDGs này đã được giữ cho Chi hội.'):(en?'Drawing from the available SDGs. Your result is confirmed only after registration succeeds.':'Đang bốc từ các SDGs còn trống. Kết quả được xác nhận khi đăng ký thành công.')}</p>
+    <p className="culture-draw-status" role="status">{revealed?(en?'Registration confirmed. These SDGs have been saved for your chapter.':'Đăng ký thành công. Các SDGs đã được lưu cho Chi hội.'):(en?'Drawing from all 17 SDGs; chapters may share the same goals. Your result is confirmed only after registration succeeds.':'Đang bốc từ đủ 17 SDGs; các Chi hội có thể trùng mục tiêu. Kết quả được xác nhận khi đăng ký thành công.')}</p>
     <div className="culture-draw-slots" style={{'--draw-count':count} as CSSProperties}>
       {Array.from({length:count},(_,index)=>{
         const sdg=result?sdgs[result[index]-1]:null;
@@ -33,6 +33,6 @@ export default function CultureSdgDraw({count,result,en,onComplete}:{count:numbe
       })}
     </div>
     {revealed&&<div className="culture-draw-confetti" aria-hidden="true">{Array.from({length:28},(_,i)=><i key={i} style={{'--piece':i,'--piece-color':sdgs[i%17].color} as CSSProperties}/>)}</div>}
-    <p className="culture-draw-footnote">{revealed?(en?'One chapter. One performance. A shared impact.':'Một Chi hội. Một tiết mục. Chung tác động.'):(en?'Each available SDG has an equal chance. No rerolls after confirmation.':'Các SDGs còn trống có cơ hội như nhau. Không bốc lại sau khi xác nhận.')}</p>
+    <p className="culture-draw-footnote">{revealed?(en?'One chapter. One performance. A shared impact.':'Một Chi hội. Một tiết mục. Chung tác động.'):(en?'All 17 SDGs have an equal chance. No rerolls after confirmation.':'Cả 17 SDGs có cơ hội như nhau. Không bốc lại sau khi xác nhận.')}</p>
   </section>;
 }

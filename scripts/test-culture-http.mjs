@@ -22,6 +22,8 @@ try{
  await sql(await readFile(new URL('../db/migration/V12__culture_night_costume_challenge.sql',import.meta.url),'utf8'));
  await sql(await readFile(new URL('../db/migration/V13__culture_night_stage_performer_limit.sql',import.meta.url),'utf8'));
  await sql(await readFile(new URL('../db/migration/V14__culture_night_random_draw.sql',import.meta.url),'utf8'));
+ await sql(await readFile(new URL('../db/migration/V15__culture_night_shared_sdgs.sql',import.meta.url),'utf8'));
+ await sql(await readFile(new URL('../db/migration/V16__culture_night_sheets_sync.sql',import.meta.url),'utf8'));
  server=createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json');
   if(req.url==='/auth/v1/user'){if(req.headers.authorization!=='Bearer culture-test-admin'){res.writeHead(401).end('{}');return;}res.end(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',email:admin,email_confirmed_at:'2026-01-01T00:00:00Z'}));return;}
@@ -32,7 +34,7 @@ try{
   }catch(error){const text=String(error.message);const code=['SDG_TAKEN','SDG_UNAVAILABLE','CHAPTER_REGISTERED','UNAUTHORIZED','CLOSED','INVALID'].find(c=>text.includes(c))||'INVALID';res.writeHead(400).end(JSON.stringify({message:code}));}
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(55438,'127.0.0.1',resolve);});
- app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','localhost','--port','3017'],{windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,SUPABASE_URL:backend,SUPABASE_SERVICE_ROLE_KEY:'local-culture-test-key',ADMIN_EMAILS:admin,PORT:'3017'}});
+ app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','localhost','--port','3017'],{windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,GOOGLE_SHEETS_ID:'',GOOGLE_SERVICE_ACCOUNT_EMAIL:'',GOOGLE_PRIVATE_KEY:'',SUPABASE_URL:backend,SUPABASE_SERVICE_ROLE_KEY:'local-culture-test-key',ADMIN_EMAILS:admin,PORT:'3017'}});
  app.stdout.on('data',()=>{});app.stderr.on('data',chunk=>appErrors.push(String(chunk)));app.on('error',e=>appErrors.push(e.message));
  let ready=false;for(let n=0;n<60;n++){try{const r=await request('/api/culture-night');if(r.ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}
  assert.ok(ready,'Isolated Next server did not start');
@@ -54,28 +56,32 @@ try{
  assert.deepEqual(attempts.map(r=>r.status).sort(),[201,409]);const winner=await attempts.find(r=>r.status===201).json();
  assert.match(winner.token,/^[a-f0-9]{64}$/);assert.equal(winner.entry.sdgs.length,2);
  const secondResponse=await request('/api/culture-night','POST',input(2,2));assert.equal(secondResponse.status,201);
- const second=await secondResponse.json();assert.equal(second.entry.sdgs.length,2);assert.equal(new Set([...winner.entry.sdgs,...second.entry.sdgs]).size,4);
+ const second=await secondResponse.json();assert.equal(second.entry.sdgs.length,2);assert.equal(new Set(second.entry.sdgs).size,2);
  console.log('PASS concurrent draws for one chapter return one success and one atomic conflict');
  assert.equal((await request(`/api/culture-night?id=${winner.entry.id}`)).status,403);
  const updated=await request('/api/culture-night','PATCH',{id:winner.entry.id,script_vi:'Thuyết minh riêng qua HTTP',script_en:'Private narration over HTTP'},winner.token);assert.equal(updated.status,200);
  const publicState=await (await request('/api/culture-night')).json();const publicText=JSON.stringify(publicState);for(const secret of ['HTTP Private Contact','0971234567','Private narration over HTTP',winner.token,'edit_token_hash'])assert.ok(!publicText.includes(secret));
  assert.equal((await request(`/api/culture-night?id=${winner.entry.id}`,'GET',null,winner.token)).status,200);
- console.log('PASS private script updates are authorised and never leak into public state');
+ assert.ok(Number(await sql('select count(*) from public.culture_sheet_sync where version>synced_version;'))>=2);
+ console.log('PASS private script updates enqueue automatic Sheets sync and never leak into public state');
  const streamAbort=new AbortController();const stream=await fetch(base+'/api/culture-night/live',{signal:streamAbort.signal});assert.equal(stream.status,200);assert.match(stream.headers.get('content-type'),/text\/event-stream/);
  const reader=stream.body.getReader();const initial=new TextDecoder().decode((await reader.read()).value);assert.ok(initial.includes('data:'));assert.ok(!initial.includes('contact_name'));
  const other=await request('/api/culture-night','POST',input(3,1));assert.equal(other.status,201);
  let liveUpdate=false;for(let n=0;n<5;n++){const text=new TextDecoder().decode((await reader.read()).value);if(text.includes('"chapter_id":3')){liveUpdate=true;break;}}
  streamAbort.abort();assert.ok(liveUpdate);console.log('PASS live SSE delivers the new SDG allocation');
  const adminState=await (await request('/api/admin/culture-night','GET',null,null,true)).json();assert.equal(adminState.entries.length,3);assert.ok(JSON.stringify(adminState).includes('Private narration over HTTP'));assert.ok(!JSON.stringify(adminState).includes('edit_token_hash'));
+ for(const entry of [winner.entry,second.entry]){const response=await request('/api/admin/culture-night','POST',{action:'admin_update',id:entry.id,contact_name:entry.contact_name,phone:entry.phone,participants:entry.participants,sdgs:[1,2],script_vi:entry.chapter_id===winner.entry.chapter_id?'Private narration over HTTP':'',script_en:entry.chapter_id===winner.entry.chapter_id?'HTTP narration':''},null,true);assert.equal(response.status,200);}
+ const sharing=await (await request('/api/culture-night')).json();assert.equal(sharing.allocations.filter(a=>a.sdg_id===1&&[winner.entry.chapter_id,second.entry.chapter_id].includes(a.chapter_id)).length,2);
+ console.log('PASS two chapters can share the same SDGs through admin HTTP edits');
  const exported=await request('/api/admin/culture-night/export','GET',null,null,true);assert.equal(exported.status,200);const bytes=new Uint8Array(await exported.arrayBuffer());assert.equal(bytes[0],80);assert.equal(bytes[1],75);
  assert.equal((await request('/api/admin/culture-night','POST',{action:'admin_cancel',id:winner.entry.id},null,true)).status,200);
- const released=await (await request('/api/culture-night')).json();assert.ok(!released.allocations.some(a=>winner.entry.sdgs.includes(a.sdg_id)));
- console.log('PASS authenticated admin list/export/cancel release SDGs through real HTTP handlers');
+ const released=await (await request('/api/culture-night')).json();assert.ok(!released.allocations.some(a=>a.chapter_id===winner.entry.chapter_id));assert.ok(released.allocations.some(a=>a.chapter_id===second.entry.chapter_id));
+ console.log('PASS authenticated admin list/export/cancel preserve other chapters through real HTTP handlers');
  const guestPage=await fetch(base+'/admin/culture-night',{redirect:'manual'});assert.equal(guestPage.status,307);assert.ok(guestPage.headers.get('location').includes('/admin/login'));
  const adminPage=await request('/admin/culture-night','GET',null,null,true);assert.equal(adminPage.status,200);assert.ok((await adminPage.text()).includes('17 SDGs Costume Challenge'));
  console.log('PASS admin page redirects guests and renders for allowlisted admins');
  if(process.argv.includes('--preview')){console.log('PREVIEW_READY http://localhost:3017/17SDGs-COSTUME-RUNWAY (test data only). Send stop to end.');await new Promise(resolve=>{process.stdin.resume();process.stdin.on('data',()=>resolve());});}
- console.log('8 end-to-end HTTP groups passed.');
+ console.log('9 end-to-end HTTP groups passed.');
 }finally{
  if(app){app.kill();await new Promise(resolve=>{if(app.exitCode!==null)resolve();else{app.once('exit',resolve);setTimeout(resolve,3000);}});}
  if(server){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}

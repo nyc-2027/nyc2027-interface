@@ -45,8 +45,9 @@ export function validateCultureScripts(input:Record<string,unknown>) {
 }
 export const cultureErrors:Record<string,{vi:string;en:string}> = {
   INVALID:{vi:'Vui lòng kiểm tra các trường bắt buộc, số thành viên từ 1 đến 3 và chọn từ 1 đến 3 SDGs.',en:'Check the required fields, enter 1–3 performers and select 1–3 SDGs.'},
-  SDG_TAKEN:{vi:'Một SDG vừa được Chi hội khác đăng ký. Danh sách đã cập nhật; vui lòng chọn lại.',en:'An SDG was just reserved by another chapter. Refresh your selection.'},
-  SDG_UNAVAILABLE:{vi:'Không còn đủ SDGs để bốc số lượng này. Vui lòng giảm số lượng và thử lại.',en:'Not enough SDGs remain for this draw. Choose a smaller number and try again.'},
+  // Compatibility with an older database during deployment; V15 never emits these.
+  SDG_TAKEN:{vi:'Chưa hoàn tất bốc thăm. Vui lòng thử lại hoặc liên hệ BTC.',en:'The draw could not be completed. Retry or contact the COC.'},
+  SDG_UNAVAILABLE:{vi:'Chưa hoàn tất bốc thăm. Vui lòng thử lại hoặc liên hệ BTC.',en:'The draw could not be completed. Retry or contact the COC.'},
   CHAPTER_REGISTERED:{vi:'Chi hội đã đăng ký. Dùng đường dẫn quản lý đã lưu hoặc liên hệ BTC.',en:'This chapter is already registered. Use your saved management link or contact the COC.'},
   CLOSED:{vi:'Đăng ký hiện chưa mở hoặc đã đóng.',en:'Registration is not currently open.'},
   UNAUTHORIZED:{vi:'Đường dẫn quản lý không hợp lệ hoặc đăng ký đã hủy. Vui lòng liên hệ BTC.',en:'Invalid management link or cancelled registration. Contact the COC.'},
