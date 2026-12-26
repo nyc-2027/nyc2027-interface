@@ -13,6 +13,8 @@ test('event context includes current ticket prices, revised golf date and suppor
   const context = eventChatContext('vi');
   assert.ok(context.includes('17 SDGs Costume Challenge'));
   assert.ok(context.includes('https://nyc2027.jci.vn/17SDGs-COSTUME-RUNWAY'));
+  assert.ok(context.includes('tự chọn thủ công 1–3 SDGs'));
+  assert.ok(context.includes('Các Chi hội có thể chọn trùng SDGs'));
   assert.ok(context.includes('0941752949'));
   assert.ok(context.includes('12:00 ngày 15/01/2027'));
   assert.ok(context.includes('450000'));

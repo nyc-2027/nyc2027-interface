@@ -9,10 +9,10 @@ import { cultureRpc,createCultureEntry,validateCultureAdmin } from '../src/lib/c
 import { cultureWorkbook } from '../src/lib/culture-night-excel';
 import { GET,POST,PATCH } from '../src/app/api/culture-night/route';
 import CultureSdgGrid from '../src/components/culture-sdg-grid';
-import CultureSdgDraw from '../src/components/culture-sdg-draw';
+import CultureNightGuide from '../src/components/culture-night-guide';
 import { readFile } from 'node:fs/promises';
 
-const valid={chapter_id:1,contact_name:'Test Chapter Representative',phone:'0971986125',participants:3,sdg_count:2,consent:true};
+const valid={chapter_id:1,contact_name:'Test Chapter Representative',phone:'0971986125',participants:3,sdgs:[3,1],consent:true};
 const id='00000000-0000-4000-8000-000000000001';
 const state:CulturePublic={settings:{enabled:true,opens_at:null,closes_at:null,rehearsal_at:null,scoring_confirmed:false,version:1},chapters:cultureChapters.map((name,i)=>({id:i+1,name,logo_url:null})),allocations:[{sdg_id:1,chapter_id:1}],server_time:'2026-12-25T00:00:00Z'};
 
@@ -23,10 +23,10 @@ test('only the 17 eligible chapters and official SDG colours/icons are offered',
  const sql=await readFile('db/migration/V12__culture_night_costume_challenge.sql','utf8');
  for(const chapter of cultureChapters)assert.ok(sql.includes(chapter),chapter);
 });
-test('registration accepts only a random draw count and does not require concepts, files or narration',()=>{
- for(const sdg_count of [1,2,3]){const data=validateCultureRegistration({...valid,sdg_count});assert.equal(data.sdg_count,sdg_count);assert.ok(!Object.hasOwn(data,'sdgs'));}
+test('registration preserves manual goal selections and rejects invalid or random inputs',()=>{
+ for(const goals of [[1],[3,1],[17,2,6]]){const data=validateCultureRegistration({...valid,sdgs:goals});assert.deepEqual(data.sdgs,[...goals].sort((a,b)=>a-b));assert.ok(!Object.hasOwn(data,'sdg_count'));}
  for(const participants of [1,2,3])assert.equal(validateCultureRegistration({...valid,participants}).participants,participants);
- for(const change of [{sdgs:[1]},{sdg_count:0},{sdg_count:4},{sdg_count:1.5},{sdg_count:'2'},{sdg_count:null},{sdg_count:undefined},{chapter_id:18},{chapter_id:'1'},{consent:false},{contact_name:'   '},{phone:'abcdefgh'},{phone:'++++1234'},{participants:0},{participants:4},{participants:10000},{participants:1.5}])assert.throws(()=>validateCultureRegistration({...valid,...change}),/INVALID/);
+ for(const change of [{sdgs:[]},{sdgs:[1,2,3,4]},{sdgs:[1,1]},{sdgs:[0]},{sdgs:[18]},{sdgs:['1']},{sdgs:[1.5]},{sdgs:undefined},{sdg_count:2},{chapter_id:18},{chapter_id:'1'},{consent:false},{contact_name:'   '},{phone:'abcdefgh'},{phone:'++++1234'},{participants:0},{participants:4},{participants:10000},{participants:1.5}])assert.throws(()=>validateCultureRegistration({...valid,...change}),/INVALID/);
  assert.deepEqual(validateCultureScripts({script_vi:' Nháp ',script_en:''}),{script_vi:'Nháp',script_en:''});
  assert.ok(!cultureSubmitted({script_vi:'Nháp',script_en:''}));assert.ok(cultureSubmitted({script_vi:'Việt',script_en:'English'}));
  assert.throws(()=>validateCultureScripts({script_vi:'x'.repeat(20001),script_en:'English'}));
@@ -63,16 +63,15 @@ test('shared SDG cards list every chapter and stay selectable for admin edits',(
   const html=renderToStaticMarkup(createElement(CultureSdgGrid,{state:shared,selected:[],onChange:()=>{},en,chapterId:3}));
   assert.ok(html.includes('JCI East Saigon'));assert.ok(html.includes('JCI South Saigon'));
   assert.ok(!html.includes('disabled=""'));assert.ok(!html.includes('taken'));
-  assert.ok(html.includes(en?'2 chapter(s) drawn':'2 Chi hội đã bốc'));
+  assert.ok(html.includes(en?'2 chapter(s) registered':'2 Chi hội đã đăng ký'));
  }
 });
-test('draw animation never announces a decorative reel as the confirmed result',()=>{
+test('bilingual guidance explains manual shared goals and preserves unconfirmed rehearsal status',()=>{
  for(const en of [false,true]){
-  const pending=renderToStaticMarkup(createElement(CultureSdgDraw,{count:3,result:null,en,onComplete:()=>{}}));
-  assert.equal((pending.match(/class="culture-draw-slot"/g)||[]).length,3);
-  assert.ok(pending.includes('role="status"'));assert.ok(pending.includes('is-spinning'));assert.ok(!pending.includes('is-revealed'));
-  const committed=renderToStaticMarkup(createElement(CultureSdgDraw,{count:1,result:[17],en,onComplete:()=>{}}));
-  assert.ok(committed.includes('culture-draw-back" aria-hidden="true"'));assert.ok(committed.includes('/images/sdgs/17.jpg'));
+  const html=renderToStaticMarkup(createElement(CultureNightGuide,{en,settings:state.settings}));
+  assert.ok(html.includes(en?'Different chapters may choose the same SDGs':'Các Chi hội có thể chọn trùng SDGs'));
+  assert.ok(html.includes(en?'Awaiting COC confirmation':'Chờ BTC xác nhận'));assert.ok(!html.includes('16:00'));assert.ok(!html.includes('random'));
+  assert.ok(html.includes('href="tel:0941752949"'));assert.ok(html.includes('href="#culture-register"'));
  }
 });
 test('public API ignores forged admin actions, protects private records and rejects cross-origin writes',async()=>{
@@ -93,7 +92,7 @@ test('registration stores only the token hash in RPC and preserves known conflic
  process.env.SUPABASE_URL='https://culture-db.example.invalid';process.env.SUPABASE_SERVICE_ROLE_KEY='private-service-key';
  try{
   let submittedHash='';
-  globalThis.fetch=async(_url,init)=>{const body=JSON.parse(String(init?.body));assert.equal(body.p_action,'register');assert.match(body.p_hash,/^[a-f0-9]{64}$/);submittedHash=body.p_hash;assert.equal(body.p_admin,null);return Response.json({id,chapter_id:1});};
+  globalThis.fetch=async(_url,init)=>{const body=JSON.parse(String(init?.body));assert.equal(body.p_action,'register');assert.deepEqual(body.p_data.sdgs,[1,3]);assert.ok(!Object.hasOwn(body.p_data,'sdg_count'));assert.match(body.p_hash,/^[a-f0-9]{64}$/);submittedHash=body.p_hash;assert.equal(body.p_admin,null);return Response.json({id,chapter_id:1});};
   const created=await createCultureEntry(valid);assert.match(created.token,/^[a-f0-9]{64}$/);assert.notEqual(created.token,submittedHash);
   globalThis.fetch=async()=>Response.json({message:'SDG_TAKEN'},{status:400});await assert.rejects(()=>cultureRpc('register'),/SDG_TAKEN/);
   globalThis.fetch=async()=>Response.json({message:'sensitive database details'},{status:500});await assert.rejects(()=>cultureRpc('public'),/^Error: UNAVAILABLE$/);

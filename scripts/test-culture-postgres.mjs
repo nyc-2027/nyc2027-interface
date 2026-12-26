@@ -184,5 +184,36 @@ try{
   await assert.rejects(()=>sheets('ack',{token:claim.token,items:[]}),/LEASE_EXPIRED/);
   const retry=await sheets('claim');await sheets('ack',{token:retry.token,items:[]});
  });
+ const beforeManual=await call('admin_state',{},null,'admin@example.test');
+ await sql(await readFile(new URL('../db/migration/V17__culture_night_manual_sdgs.sql',import.meta.url),'utf8'));
+ await check('manual selection migration preserves existing entries and private permissions',async()=>{
+  assert.deepEqual((await call('admin_state',{},null,'admin@example.test')).entries,beforeManual.entries);
+  await assert.rejects(()=>sql(`set role service_role;select public.culture_run_internal('register','{}');`),/permission denied/);
+ });
+ await sql('delete from public.culture_audit;delete from public.culture_allocations;delete from public.culture_registrations;');
+ await check('manual registration rejects invalid goal sets and obsolete random requests atomically',async()=>{
+  for(const goals of [[],[1,2,3,4],[1,1],[0],[18],[null],[1.5],['1'],null])await assert.rejects(()=>call('register',input(1,goals)),/INVALID/);
+  await assert.rejects(()=>call('register',randomInput(1,2)),/INVALID/);
+  await assert.rejects(()=>call('register',{...input(1,[1]),sdg_count:1}),/INVALID/);
+  assert.equal(await sql('select count(*) from public.culture_registrations;'),'0');
+  assert.equal((await sheets('status')).total,0);
+ });
+ let manualEntries;
+ await check('17 simultaneous chapters can select the exact same 3 SDGs and enqueue Sheets',async()=>{
+  manualEntries=await Promise.all(Array.from({length:17},(_,i)=>call('register',input(i+1,[17,1,7]))));
+  manualEntries.forEach(entry=>assert.deepEqual(entry.sdgs,[1,7,17]));
+  assert.equal(await sql('select count(*) from public.culture_allocations;'),'51');
+  assert.equal((await sheets('status')).pending,17);
+  await assert.rejects(()=>call('register',input(1,[2])),/CHAPTER_REGISTERED/);
+ });
+ await check('manual selections retain private narration, admin edits and cancellation isolation',async()=>{
+  const [one,two]=manualEntries;
+  await call('script',{id:one.id,script_vi:'Manual Việt',script_en:'Manual English'});
+  assert.deepEqual((await call('private',{id:one.id})).sdgs,[1,7,17]);
+  await call('admin_update',{...input(2,[1,2]),id:two.id,script_vi:'Admin Việt',script_en:'Admin English'},null,'admin@example.test');
+  assert.deepEqual((await call('private',{id:two.id})).sdgs,[1,2]);
+  await call('admin_cancel',{id:one.id},null,'admin@example.test');
+  const state=await call('public',{},null);assert.ok(state.allocations.some(a=>a.chapter_id===2&&a.sdg_id===1));assert.ok(!state.allocations.some(a=>a.chapter_id===1));
+ });
  console.log(`${passed} real PostgreSQL integration checks passed.`);
 }finally{if(created)await sql(`drop database ${name};`,'postgres');}

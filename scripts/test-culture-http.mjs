@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 const bin=process.env.CULTURE_PG_BIN||(process.platform==='win32'?'C:/Program Files/PostgreSQL/17/bin':'/usr/bin');
 const db=`culture_http_${process.pid}`,pgPort=process.env.CULTURE_TEST_PORT||'55437';
 if(!/^\d+$/.test(pgPort))throw new Error('Invalid local test port');
-const base='http://localhost:3017',backend='http://127.0.0.1:55438',admin='culture-admin@example.invalid';
+const backendPort=process.env.CULTURE_HTTP_BACKEND_PORT||'55438';
+if(!/^\d+$/.test(backendPort))throw new Error('Invalid local backend port');
+const base='http://localhost:3017',backend=`http://127.0.0.1:${backendPort}`,admin='culture-admin@example.invalid';
 let app,server,created=false;const appErrors=[];
 function sql(query,database=db){return new Promise((resolve,reject)=>{
  const p=spawn(join(bin,process.platform==='win32'?'psql.exe':'psql'),['-h','127.0.0.1','-p',pgPort,'-U','culture_test','-d',database,'-X','-At','-v','ON_ERROR_STOP=1'],{windowsHide:true,stdio:['pipe','pipe','pipe'],env:{...process.env,PGCLIENTENCODING:'UTF8'}});
@@ -16,7 +18,7 @@ function sql(query,database=db){return new Promise((resolve,reject)=>{
 });}
 const literal=value=>value===null?'null':`'${String(value).replaceAll("'","''")}'`;
 async function request(path,method='GET',data,token,asAdmin=false){return fetch(base+path,{method,headers:{...(method!=='GET'?{Origin:base,'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`} :{}),...(asAdmin?{Cookie:'nyc-admin-session=culture-test-admin'}:{})},...(data?{body:JSON.stringify(data)}:{})});}
-const input=(chapter,sdg_count)=>({chapter_id:chapter,sdg_count,contact_name:'HTTP Private Contact',phone:'0971234567',participants:3,consent:true});
+const input=(chapter,sdgs)=>({chapter_id:chapter,sdgs,contact_name:'HTTP Private Contact',phone:'0971234567',participants:3,consent:true});
 try{
  await sql(`create database ${db};`,'postgres');created=true;
  await sql(await readFile(new URL('../db/migration/V12__culture_night_costume_challenge.sql',import.meta.url),'utf8'));
@@ -24,6 +26,7 @@ try{
  await sql(await readFile(new URL('../db/migration/V14__culture_night_random_draw.sql',import.meta.url),'utf8'));
  await sql(await readFile(new URL('../db/migration/V15__culture_night_shared_sdgs.sql',import.meta.url),'utf8'));
  await sql(await readFile(new URL('../db/migration/V16__culture_night_sheets_sync.sql',import.meta.url),'utf8'));
+ await sql(await readFile(new URL('../db/migration/V17__culture_night_manual_sdgs.sql',import.meta.url),'utf8'));
  server=createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json');
   if(req.url==='/auth/v1/user'){if(req.headers.authorization!=='Bearer culture-test-admin'){res.writeHead(401).end('{}');return;}res.end(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',email:admin,email_confirmed_at:'2026-01-01T00:00:00Z'}));return;}
@@ -33,7 +36,7 @@ try{
    const result=await sql(`select public.culture_run(${literal(p.p_action)},${literal(JSON.stringify(p.p_data))}::jsonb,${literal(p.p_hash)},${literal(p.p_admin)});`);res.end(result);
   }catch(error){const text=String(error.message);const code=['SDG_TAKEN','SDG_UNAVAILABLE','CHAPTER_REGISTERED','UNAUTHORIZED','CLOSED','INVALID'].find(c=>text.includes(c))||'INVALID';res.writeHead(400).end(JSON.stringify({message:code}));}
  });
- await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(55438,'127.0.0.1',resolve);});
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(Number(backendPort),'127.0.0.1',resolve);});
  app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','localhost','--port','3017'],{windowsHide:true,stdio:['ignore','pipe','pipe'],env:{...process.env,GOOGLE_SHEETS_ID:'',GOOGLE_SERVICE_ACCOUNT_EMAIL:'',GOOGLE_PRIVATE_KEY:'',SUPABASE_URL:backend,SUPABASE_SERVICE_ROLE_KEY:'local-culture-test-key',ADMIN_EMAILS:admin,PORT:'3017'}});
  app.stdout.on('data',()=>{});app.stderr.on('data',chunk=>appErrors.push(String(chunk)));app.on('error',e=>appErrors.push(e.message));
  let ready=false;for(let n=0;n<60;n++){try{const r=await request('/api/culture-night');if(r.ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,500));}
@@ -43,21 +46,22 @@ try{
  for(const [oldPath,newPath] of [['/culture-night','/17SDGs-COSTUME-RUNWAY'],['/en/culture-night','/en/17SDGs-COSTUME-RUNWAY']]){
   const response=await fetch(base+oldPath,{redirect:'manual'});assert.equal(response.status,308);assert.equal(response.headers.get('location'),newPath);
  }
- assert.equal((await request('/api/culture-night','POST',{...input(17,1),participants:4})).status,400);
- assert.equal((await request('/api/culture-night','POST',{...input(17,1),sdgs:[17]})).status,400);
- assert.equal((await request('/api/culture-night','POST',input(17,4))).status,400);
+ assert.equal((await request('/api/culture-night','POST',{...input(17,[1]),participants:4})).status,400);
+ assert.equal((await request('/api/culture-night','POST',{...input(17,[1]),sdg_count:1})).status,400);
+ assert.equal((await request('/api/culture-night','POST',input(17,[1,2,3,4]))).status,400);
  console.log('PASS legacy URLs redirect and registration rejects more than 3 performers');
  for(const path of ['/api/admin/culture-night','/api/admin/culture-night/export'])assert.equal((await request(path)).status,401);
  assert.equal((await request('/api/admin/culture-night','POST',{action:'admin_cancel',id:'forged'})).status,401);
- const foreign=await fetch(base+'/api/culture-night',{method:'POST',headers:{Origin:'https://other.invalid','Content-Type':'application/json'},body:JSON.stringify(input(1,1))});assert.equal(foreign.status,403);
+ const foreign=await fetch(base+'/api/culture-night',{method:'POST',headers:{Origin:'https://other.invalid','Content-Type':'application/json'},body:JSON.stringify(input(1,[1]))});assert.equal(foreign.status,403);
  console.log('PASS admin reads/exports/writes require authentication; foreign-origin writes fail');
- const attempts=await Promise.all([request('/api/culture-night','POST',input(1,2)),request('/api/culture-night','POST',input(1,2))]);
+ const attempts=await Promise.all([request('/api/culture-night','POST',input(1,[1,2])),request('/api/culture-night','POST',input(1,[1,2]))]);
  if(attempts.some(r=>![201,409].includes(r.status)))console.error('Unexpected test responses:',await Promise.all(attempts.map(r=>r.clone().text())));
  assert.deepEqual(attempts.map(r=>r.status).sort(),[201,409]);const winner=await attempts.find(r=>r.status===201).json();
  assert.match(winner.token,/^[a-f0-9]{64}$/);assert.equal(winner.entry.sdgs.length,2);
- const secondResponse=await request('/api/culture-night','POST',input(2,2));assert.equal(secondResponse.status,201);
+ const secondResponse=await request('/api/culture-night','POST',input(2,[1,2]));assert.equal(secondResponse.status,201);
  const second=await secondResponse.json();assert.equal(second.entry.sdgs.length,2);assert.equal(new Set(second.entry.sdgs).size,2);
- console.log('PASS concurrent draws for one chapter return one success and one atomic conflict');
+ assert.deepEqual(winner.entry.sdgs,[1,2]);assert.deepEqual(second.entry.sdgs,[1,2]);
+ console.log('PASS concurrent manual registrations for one chapter return one success and one atomic conflict');
  assert.equal((await request(`/api/culture-night?id=${winner.entry.id}`)).status,403);
  const updated=await request('/api/culture-night','PATCH',{id:winner.entry.id,script_vi:'Thuyết minh riêng qua HTTP',script_en:'Private narration over HTTP'},winner.token);assert.equal(updated.status,200);
  const publicState=await (await request('/api/culture-night')).json();const publicText=JSON.stringify(publicState);for(const secret of ['HTTP Private Contact','0971234567','Private narration over HTTP',winner.token,'edit_token_hash'])assert.ok(!publicText.includes(secret));
@@ -66,7 +70,7 @@ try{
  console.log('PASS private script updates enqueue automatic Sheets sync and never leak into public state');
  const streamAbort=new AbortController();const stream=await fetch(base+'/api/culture-night/live',{signal:streamAbort.signal});assert.equal(stream.status,200);assert.match(stream.headers.get('content-type'),/text\/event-stream/);
  const reader=stream.body.getReader();const initial=new TextDecoder().decode((await reader.read()).value);assert.ok(initial.includes('data:'));assert.ok(!initial.includes('contact_name'));
- const other=await request('/api/culture-night','POST',input(3,1));assert.equal(other.status,201);
+ const other=await request('/api/culture-night','POST',input(3,[17]));assert.equal(other.status,201);
  let liveUpdate=false;for(let n=0;n<5;n++){const text=new TextDecoder().decode((await reader.read()).value);if(text.includes('"chapter_id":3')){liveUpdate=true;break;}}
  streamAbort.abort();assert.ok(liveUpdate);console.log('PASS live SSE delivers the new SDG allocation');
  const adminState=await (await request('/api/admin/culture-night','GET',null,null,true)).json();assert.equal(adminState.entries.length,3);assert.ok(JSON.stringify(adminState).includes('Private narration over HTTP'));assert.ok(!JSON.stringify(adminState).includes('edit_token_hash'));

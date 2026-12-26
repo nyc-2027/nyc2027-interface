@@ -32,8 +32,8 @@ export function validateCultureContact(input:Record<string,unknown>) {
 }
 export function validateCultureRegistration(input:Record<string,unknown>) {
   const contact=validateCultureContact(input);
-  if(!Number.isInteger(input.sdg_count)||Number(input.sdg_count)<1||Number(input.sdg_count)>3||Object.hasOwn(input,'sdgs'))throw new Error('INVALID');
-  return {...contact,sdg_count:Number(input.sdg_count)};
+  if(Object.hasOwn(input,'sdg_count'))throw new Error('INVALID');
+  return {...contact,sdgs:validateCultureGoals(input.sdgs)};
 }
 export function validateCultureGoals(goals:unknown):number[] {
   if(!Array.isArray(goals)||goals.length<1||goals.length>3||goals.some(id=>!Number.isInteger(id)||id<1||id>17)||new Set(goals).size!==goals.length)throw new Error('INVALID');
@@ -45,9 +45,9 @@ export function validateCultureScripts(input:Record<string,unknown>) {
 }
 export const cultureErrors:Record<string,{vi:string;en:string}> = {
   INVALID:{vi:'Vui lòng kiểm tra các trường bắt buộc, số thành viên từ 1 đến 3 và chọn từ 1 đến 3 SDGs.',en:'Check the required fields, enter 1–3 performers and select 1–3 SDGs.'},
-  // Compatibility with an older database during deployment; V15 never emits these.
-  SDG_TAKEN:{vi:'Chưa hoàn tất bốc thăm. Vui lòng thử lại hoặc liên hệ BTC.',en:'The draw could not be completed. Retry or contact the COC.'},
-  SDG_UNAVAILABLE:{vi:'Chưa hoàn tất bốc thăm. Vui lòng thử lại hoặc liên hệ BTC.',en:'The draw could not be completed. Retry or contact the COC.'},
+  // Compatibility with older databases; shared goals do not emit these errors.
+  SDG_TAKEN:{vi:'Chưa hoàn tất đăng ký. Vui lòng thử lại hoặc liên hệ BTC.',en:'Registration could not be completed. Retry or contact the COC.'},
+  SDG_UNAVAILABLE:{vi:'Chưa hoàn tất đăng ký. Vui lòng thử lại hoặc liên hệ BTC.',en:'Registration could not be completed. Retry or contact the COC.'},
   CHAPTER_REGISTERED:{vi:'Chi hội đã đăng ký. Dùng đường dẫn quản lý đã lưu hoặc liên hệ BTC.',en:'This chapter is already registered. Use your saved management link or contact the COC.'},
   CLOSED:{vi:'Đăng ký hiện chưa mở hoặc đã đóng.',en:'Registration is not currently open.'},
   UNAUTHORIZED:{vi:'Đường dẫn quản lý không hợp lệ hoặc đăng ký đã hủy. Vui lòng liên hệ BTC.',en:'Invalid management link or cancelled registration. Contact the COC.'},
