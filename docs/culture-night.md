@@ -11,7 +11,9 @@
 
 Entry points are on the homepage, the Culture Night agenda session, and the existing admin sidebar.
 
-The old `/culture-night` and `/en/culture-night` URLs permanently redirect to the new form URLs. Admin and API URLs remain unchanged. Delegates manually select 1–3 distinct SDGs from all 17. Different chapters may choose the same goals; no goal is disabled because another chapter selected it. Each chapter may have at most 3 performers on stage.
+The old `/culture-night` and `/en/culture-night` URLs permanently redirect to the new form URLs. Admin and API URLs remain unchanged. Delegates manually select 2–3 distinct SDGs from all 17. Different chapters may choose the same goals; no goal is disabled because another chapter selected it. Each chapter may have at most 3 performers on stage.
+
+The complete performance, including narration, must last no more than **2 minutes (120 seconds)**. V18 enforces the revised minimum of 2 SDGs for new registrations and admin edits. Existing entries with one SDG are retained and can still save narration, be cancelled or have a code rotated; the COC should review them against the revised rules. V18 does not assign an extra goal automatically.
 
 ## Database deployment
 
@@ -29,13 +31,13 @@ pnpm db:migrate
 pnpm db:validate
 ```
 
-Check that applied migration checksums match the target database and apply pending migrations through V17 before deploying the updated form. V17 changes new registrations from random draws to explicit `sdgs` arrays; old `sdg_count` requests are rejected. Existing registrations and the V16 Sheets queue are preserved. This work session applies migrations only to disposable local test databases, not the real event database. Existing `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_EMAILS` are reused. No new production secret is needed.
+Check that applied migration checksums match the target database and apply pending migrations through V18 before deploying the updated form. V17 changes new registrations from random draws to explicit `sdgs` arrays; old `sdg_count` requests are rejected. V18 changes the goal range to 2–3. Existing registrations and the V16 Sheets queue are preserved. This work session applies migrations only to disposable local test databases, not the real event database. Existing `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_EMAILS` are reused. No new production secret is needed.
 
 New registrations are enabled by default, with no opening, closing or narration deadline. The admin can disable registration or configure UTC+7 opening and closing times. Narration remains editable after the registration window closes. Rehearsal starts unset; scoring remains labelled proposed until the admin confirms it.
 
 ## Allocation and data access
 
-Every mutation locks the singleton settings row. Each registration and its 1–3 distinct SDGs commit together. Unique constraints enforce one active registration per chapter and one copy of each SDG per registration. Every chapter independently chooses from all 17 goals; different chapters may share them. Admin edits also permit shared goals. Cancellation retains private narration and removes only that registration’s allocations; other chapters remain unaffected and the cancelled chapter may register again.
+Every mutation locks the singleton settings row. Each registration and its 2–3 distinct SDGs commit together. Unique constraints enforce one active registration per chapter and one copy of each SDG per registration. Every chapter independently chooses from all 17 goals; different chapters may share them. Admin edits also permit shared goals. Cancellation retains private narration and removes only that registration’s allocations; other chapters remain unaffected and the cancelled chapter may register again.
 
 The form displays all 17 selectable goal cards, a 0–3 counter and removable selected-goal chips. At the limit, unselected cards are disabled until a selection is removed; another chapter's choices never disable a card. Registration stores the exact selected IDs without random assignment or a reveal animation. The success screen appears immediately after saving. The guide groups the rules into key limits, three participation steps, shared-goal guidance, scoring, awards and rehearsal/contact information in both languages.
 

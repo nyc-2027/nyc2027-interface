@@ -215,5 +215,19 @@ try{
   await call('admin_cancel',{id:one.id},null,'admin@example.test');
   const state=await call('public',{},null);assert.ok(state.allocations.some(a=>a.chapter_id===2&&a.sdg_id===1));assert.ok(!state.allocations.some(a=>a.chapter_id===1));
  });
+ const legacyOne=await call('register',input(1,[5]));
+ const beforeMinimum=await call('admin_state',{},null,'admin@example.test');
+ await sql(await readFile(new URL('../db/migration/V18__culture_night_two_goal_minimum.sql',import.meta.url),'utf8'));
+ await check('revised rules preserve legacy entries and enforce 2–3 SDGs for registration and admin edits',async()=>{
+  assert.deepEqual((await call('admin_state',{},null,'admin@example.test')).entries,beforeMinimum.entries);
+  await call('script',{id:legacyOne.id,script_vi:'Legacy narration',script_en:'Legacy English'});
+  const three=manualEntries[2];await call('admin_cancel',{id:three.id},null,'admin@example.test');
+  await assert.rejects(()=>call('register',input(3,[1])),/INVALID/);
+  await assert.rejects(()=>call('admin_update',{...input(1,[5]),id:legacyOne.id,script_vi:'',script_en:''},null,'admin@example.test'),/INVALID/);
+  assert.deepEqual((await call('private',{id:legacyOne.id})).sdgs,[5]);
+  const two=await call('register',input(3,[1,2]));assert.deepEqual(two.sdgs,[1,2]);
+  await call('admin_update',{...input(1,[3,4,5]),id:legacyOne.id,script_vi:'Updated',script_en:'Updated'},null,'admin@example.test');
+  assert.deepEqual((await call('private',{id:legacyOne.id})).sdgs,[3,4,5]);
+ });
  console.log(`${passed} real PostgreSQL integration checks passed.`);
 }finally{if(created)await sql(`drop database ${name};`,'postgres');}

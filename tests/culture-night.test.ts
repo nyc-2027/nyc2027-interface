@@ -24,9 +24,9 @@ test('only the 17 eligible chapters and official SDG colours/icons are offered',
  for(const chapter of cultureChapters)assert.ok(sql.includes(chapter),chapter);
 });
 test('registration preserves manual goal selections and rejects invalid or random inputs',()=>{
- for(const goals of [[1],[3,1],[17,2,6]]){const data=validateCultureRegistration({...valid,sdgs:goals});assert.deepEqual(data.sdgs,[...goals].sort((a,b)=>a-b));assert.ok(!Object.hasOwn(data,'sdg_count'));}
+ for(const goals of [[3,1],[17,2,6]]){const data=validateCultureRegistration({...valid,sdgs:goals});assert.deepEqual(data.sdgs,[...goals].sort((a,b)=>a-b));assert.ok(!Object.hasOwn(data,'sdg_count'));}
  for(const participants of [1,2,3])assert.equal(validateCultureRegistration({...valid,participants}).participants,participants);
- for(const change of [{sdgs:[]},{sdgs:[1,2,3,4]},{sdgs:[1,1]},{sdgs:[0]},{sdgs:[18]},{sdgs:['1']},{sdgs:[1.5]},{sdgs:undefined},{sdg_count:2},{chapter_id:18},{chapter_id:'1'},{consent:false},{contact_name:'   '},{phone:'abcdefgh'},{phone:'++++1234'},{participants:0},{participants:4},{participants:10000},{participants:1.5}])assert.throws(()=>validateCultureRegistration({...valid,...change}),/INVALID/);
+ for(const change of [{sdgs:[]},{sdgs:[1]},{sdgs:[1,2,3,4]},{sdgs:[1,1]},{sdgs:[0]},{sdgs:[18]},{sdgs:['1']},{sdgs:[1.5]},{sdgs:undefined},{sdg_count:2},{chapter_id:18},{chapter_id:'1'},{consent:false},{contact_name:'   '},{phone:'abcdefgh'},{phone:'++++1234'},{participants:0},{participants:4},{participants:10000},{participants:1.5}])assert.throws(()=>validateCultureRegistration({...valid,...change}),/INVALID/);
  assert.deepEqual(validateCultureScripts({script_vi:' Nháp ',script_en:''}),{script_vi:'Nháp',script_en:''});
  assert.ok(!cultureSubmitted({script_vi:'Nháp',script_en:''}));assert.ok(cultureSubmitted({script_vi:'Việt',script_en:'English'}));
  assert.throws(()=>validateCultureScripts({script_vi:'x'.repeat(20001),script_en:'English'}));
@@ -72,6 +72,8 @@ test('bilingual guidance explains manual shared goals and preserves unconfirmed 
   assert.ok(html.includes(en?'Different chapters may choose the same SDGs':'Các Chi hội có thể chọn trùng SDGs'));
   assert.ok(html.includes(en?'Awaiting COC confirmation':'Chờ BTC xác nhận'));assert.ok(!html.includes('16:00'));assert.ok(!html.includes('random'));
   assert.ok(html.includes('href="tel:0941752949"'));assert.ok(html.includes('href="#culture-register"'));
+  assert.ok(html.includes(en?'Select 2–3 distinct SDGs':'Tự chọn 2–3 SDGs'));
+  assert.ok(html.includes(en?'minutes maximum':'phút tối đa'));
  }
 });
 test('public API ignores forged admin actions, protects private records and rejects cross-origin writes',async()=>{

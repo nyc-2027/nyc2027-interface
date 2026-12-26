@@ -36,7 +36,7 @@ export function validateCultureRegistration(input:Record<string,unknown>) {
   return {...contact,sdgs:validateCultureGoals(input.sdgs)};
 }
 export function validateCultureGoals(goals:unknown):number[] {
-  if(!Array.isArray(goals)||goals.length<1||goals.length>3||goals.some(id=>!Number.isInteger(id)||id<1||id>17)||new Set(goals).size!==goals.length)throw new Error('INVALID');
+  if(!Array.isArray(goals)||goals.length<2||goals.length>3||goals.some(id=>!Number.isInteger(id)||id<1||id>17)||new Set(goals).size!==goals.length)throw new Error('INVALID');
   return [...goals].sort((a,b)=>a-b);
 }
 export function validateCultureScripts(input:Record<string,unknown>) {
@@ -44,7 +44,7 @@ export function validateCultureScripts(input:Record<string,unknown>) {
   return { script_vi:input.script_vi.trim(),script_en:input.script_en.trim() };
 }
 export const cultureErrors:Record<string,{vi:string;en:string}> = {
-  INVALID:{vi:'Vui lòng kiểm tra các trường bắt buộc, số thành viên từ 1 đến 3 và chọn từ 1 đến 3 SDGs.',en:'Check the required fields, enter 1–3 performers and select 1–3 SDGs.'},
+  INVALID:{vi:'Vui lòng kiểm tra các trường bắt buộc, số thành viên từ 1 đến 3 và chọn từ 2 đến 3 SDGs.',en:'Check the required fields, enter 1–3 performers and select 2–3 SDGs.'},
   // Compatibility with older databases; shared goals do not emit these errors.
   SDG_TAKEN:{vi:'Chưa hoàn tất đăng ký. Vui lòng thử lại hoặc liên hệ BTC.',en:'Registration could not be completed. Retry or contact the COC.'},
   SDG_UNAVAILABLE:{vi:'Chưa hoàn tất đăng ký. Vui lòng thử lại hoặc liên hệ BTC.',en:'Registration could not be completed. Retry or contact the COC.'},

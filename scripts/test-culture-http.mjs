@@ -27,6 +27,7 @@ try{
  await sql(await readFile(new URL('../db/migration/V15__culture_night_shared_sdgs.sql',import.meta.url),'utf8'));
  await sql(await readFile(new URL('../db/migration/V16__culture_night_sheets_sync.sql',import.meta.url),'utf8'));
  await sql(await readFile(new URL('../db/migration/V17__culture_night_manual_sdgs.sql',import.meta.url),'utf8'));
+ await sql(await readFile(new URL('../db/migration/V18__culture_night_two_goal_minimum.sql',import.meta.url),'utf8'));
  server=createServer(async(req,res)=>{
   res.setHeader('Content-Type','application/json');
   if(req.url==='/auth/v1/user'){if(req.headers.authorization!=='Bearer culture-test-admin'){res.writeHead(401).end('{}');return;}res.end(JSON.stringify({id:'00000000-0000-4000-8000-000000000001',email:admin,email_confirmed_at:'2026-01-01T00:00:00Z'}));return;}
@@ -46,9 +47,10 @@ try{
  for(const [oldPath,newPath] of [['/culture-night','/17SDGs-COSTUME-RUNWAY'],['/en/culture-night','/en/17SDGs-COSTUME-RUNWAY']]){
   const response=await fetch(base+oldPath,{redirect:'manual'});assert.equal(response.status,308);assert.equal(response.headers.get('location'),newPath);
  }
- assert.equal((await request('/api/culture-night','POST',{...input(17,[1]),participants:4})).status,400);
- assert.equal((await request('/api/culture-night','POST',{...input(17,[1]),sdg_count:1})).status,400);
+ assert.equal((await request('/api/culture-night','POST',{...input(17,[1,2]),participants:4})).status,400);
+ assert.equal((await request('/api/culture-night','POST',{...input(17,[1,2]),sdg_count:1})).status,400);
  assert.equal((await request('/api/culture-night','POST',input(17,[1,2,3,4]))).status,400);
+ assert.equal((await request('/api/culture-night','POST',input(17,[1]))).status,400);
  console.log('PASS legacy URLs redirect and registration rejects more than 3 performers');
  for(const path of ['/api/admin/culture-night','/api/admin/culture-night/export'])assert.equal((await request(path)).status,401);
  assert.equal((await request('/api/admin/culture-night','POST',{action:'admin_cancel',id:'forged'})).status,401);
@@ -70,7 +72,7 @@ try{
  console.log('PASS private script updates enqueue automatic Sheets sync and never leak into public state');
  const streamAbort=new AbortController();const stream=await fetch(base+'/api/culture-night/live',{signal:streamAbort.signal});assert.equal(stream.status,200);assert.match(stream.headers.get('content-type'),/text\/event-stream/);
  const reader=stream.body.getReader();const initial=new TextDecoder().decode((await reader.read()).value);assert.ok(initial.includes('data:'));assert.ok(!initial.includes('contact_name'));
- const other=await request('/api/culture-night','POST',input(3,[17]));assert.equal(other.status,201);
+ const other=await request('/api/culture-night','POST',input(3,[16,17]));assert.equal(other.status,201);
  let liveUpdate=false;for(let n=0;n<5;n++){const text=new TextDecoder().decode((await reader.read()).value);if(text.includes('"chapter_id":3')){liveUpdate=true;break;}}
  streamAbort.abort();assert.ok(liveUpdate);console.log('PASS live SSE delivers the new SDG allocation');
  const adminState=await (await request('/api/admin/culture-night','GET',null,null,true)).json();assert.equal(adminState.entries.length,3);assert.ok(JSON.stringify(adminState).includes('Private narration over HTTP'));assert.ok(!JSON.stringify(adminState).includes('edit_token_hash'));
