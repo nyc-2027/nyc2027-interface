@@ -7,6 +7,7 @@ import { CalendarDays, Clock3 } from './icon';
 import ResortPolicy from './resort-policy';
 import SessionLocation from './session-location';
 import TourContact from './tour-contact';
+import TourResources from './tour-resources';
 
 export default function EventAgenda() {
   const { locale, t } = useLocale();
@@ -83,6 +84,7 @@ export default function EventAgenda() {
             <li>{locale === 'en' ? 'Gym & billiards, Kids Zone' : 'Phòng gym & billiards, Kids Zone'}</li>
           </ul>
         </aside>
+        <TourResources en={locale === 'en'} compact />
         <div className="program-footer"><p>{t('Lịch trình dự kiến, có thể điều chỉnh theo thông báo từ BTC.')}</p><Link className="button gold" href="/dang-ky">{t('Đăng ký tham dự')}</Link></div>
       </div>
     </section>

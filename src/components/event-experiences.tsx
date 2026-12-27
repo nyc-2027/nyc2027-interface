@@ -1,6 +1,7 @@
 'use client';
 import { LocalizedLink as Link } from './locale-provider';
 import { useLocale } from './locale-provider';
+import TourResources from './tour-resources';
 import HeritageMarquee from './heritage-marquee';
 import ResortExplorer from './resort-explorer';
 import { CalendarDays, MapPin } from './icon';
@@ -64,6 +65,7 @@ export default function EventExperiences() {
     <section className="section heritage-section" id="diem-den">
       <div className="container">
         <div className="section-heading"><div><p className="eyebrow blue">{t("ĐỊA ĐIỂM THAM QUAN")}</p><h2>{t("Ninh Bình,")}<br /><em>{t("chạm miền di sản.")}</em></h2></div><p className="heading-description">{t("Gợi ý khám phá trong chuyến đi.")}<br />{t("Tuyến tour cụ thể sẽ được BTC thông báo.")}</p></div>
+        <TourResources en={locale === 'en'} />
         <HeritageMarquee>
           {[
             { image: 'trang-an.jpg', title: t("Tràng An"), description: t("Lên thuyền giữa núi đá vôi và dòng nước xanh.") },
