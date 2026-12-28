@@ -63,6 +63,9 @@ test('each ticket retains its own price across the shared tier cutoff',()=>{
     assert.equal(calculateTotal(currentTier(date,selected),'member',[],1,selected),prices[tickets.indexOf(selected)]);
   }
   assert.deepEqual(tickets.map(ticket=>programPrice(currentTier(date,ticket),'non-member',ticket)),[0,2050000,1000000,1050000]);
+  const impactorDate=new Date('2026-12-28T12:00:00+07:00');
+  assert.deepEqual(tickets.map(ticket=>programPrice(currentTier(impactorDate,ticket),'member',ticket)),[0,2200000,1100000,1300000]);
+  assert.deepEqual(tickets.map(ticket=>programPrice(currentTier(impactorDate,ticket),'non-member',ticket)),[0,2300000,1150000,1350000]);
 });
 test('accommodation visibility follows travel mode and free events do not add fees', () => {
   assert.ok(!addonsForMode('individual').some(a => a.id.startsWith('villa')));

@@ -4,6 +4,17 @@ import { calculateChatQuote } from '../src/lib/chat-quote';
 const date=new Date('2026-12-22T12:00:00+07:00');
 const base={currency:'VND',language:'vi',member:'unknown',deposit:699000,items:[{id:'stay15',quantity:2,unit:'person'},{id:'stay16',quantity:2,unit:'person'},{id:'culture',quantity:2,unit:'person'},{id:'gala',quantity:2,unit:'person'},{id:'bus_oneway',quantity:2,unit:'person'}]};
 
+test('Impactor quotes use the revised single-night prices while retaining Early and group rates',()=>{
+ const when=new Date('2026-12-28T12:00:00+07:00');
+ for(const [member,culture,gala] of [['member','1.100.000','1.300.000'],['non-member','1.150.000','1.350.000']]){
+  for(const [id,price] of [['culture',culture],['gala',gala]]){
+   const answer=calculateChatQuote({...base,member,deposit:0,earlyImpactor:false,items:[{id,quantity:1,unit:'person'}]},'vi',when)!;
+   assert.ok(answer.includes(price));
+  }
+ }
+ assert.ok(calculateChatQuote({...base,member:'member',deposit:0,earlyImpactorCount:0,items:[{id:'combo',quantity:20,unit:'person'}]},'vi',when)!.includes('37.000.000'));
+});
+
 test('group quotes share registration pricing and only deduct stated Early headcounts',()=>{
  const quote={...base,member:'member',deposit:0,earlyImpactor:false,earlyImpactorCount:0,items:[{id:'combo',quantity:20,unit:'person'}]};
  assert.ok(calculateChatQuote(quote,'vi',date)!.includes('37.000.000'));

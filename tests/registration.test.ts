@@ -110,10 +110,10 @@ test('single-night ticket prices match both tiers and attendee categories', () =
   assert.equal(programPrice('priority', 'non-member', 'culture'), 1000000);
   assert.equal(programPrice('priority', 'member', 'gala'), 1000000);
   assert.equal(programPrice('priority', 'non-member', 'gala'), 1050000);
-  assert.equal(programPrice('impactor', 'member', 'culture'), 950000);
-  assert.equal(programPrice('impactor', 'non-member', 'culture'), 1000000);
-  assert.equal(programPrice('impactor', 'member', 'gala'), 1000000);
-  assert.equal(programPrice('impactor', 'non-member', 'gala'), 1050000);
+  assert.equal(programPrice('impactor', 'member', 'culture'), 1100000);
+  assert.equal(programPrice('impactor', 'non-member', 'culture'), 1150000);
+  assert.equal(programPrice('impactor', 'member', 'gala'), 1300000);
+  assert.equal(programPrice('impactor', 'non-member', 'gala'), 1350000);
   const { order, payment } = buildRegistration({ ...details, programTicket: 'culture', travelMode: 'group', quantity: 4, addons: ['bus'] });
   assert.equal(order.programTicket, 'culture');
   assert.equal(order.total, (programPrice(currentTier(new Date(),'culture'), 'member', 'culture') + 500000) * 4);
@@ -126,18 +126,21 @@ test('server replaces client price, id and payment status', () => {
   assert.equal(order.status, 'pending');
   assert.notEqual(order.id, details.id);
   assert.equal(payment.amount, order.total);
-  assert.equal(payment.transferContent, 'NYC27 DELEGATE 0901234567');
+  assert.equal(payment.transferContent, 'NYC27 TEST DELEGATE 0901234567');
   assert.equal(new URL(payment.qrUrl).searchParams.get('addInfo'), payment.transferContent);
 });
-test('transfer reference contains only the final name word and phone, without Chapter or order suffix', () => {
+test('transfer reference contains the full unaccented name and phone, without Chapter or order suffix', () => {
   const { payment,order } = buildRegistration({ ...details, name: 'Dương Minh Sơn',phone:'0852187503' });
-  assert.equal(payment.transferContent, 'NYC27 SON 0852187503');
+  assert.equal(payment.transferContent, 'NYC27 DUONG MINH SON 0852187503');
   assert.equal(new URL(payment.qrUrl).searchParams.get('addInfo'), payment.transferContent);
   assert.equal(order.name,'Dương Minh Sơn');
   const nonMember = buildRegistration({ ...details, name:'Nguyễn Thị Ánh',phone:'0852 187 503',member: 'non-member' });
-  assert.equal(nonMember.payment.transferContent,'NYC27 ANH 0852187503');
+  assert.equal(nonMember.payment.transferContent,'NYC27 NGUYEN THI ANH 0852187503');
   const singleName=buildRegistration({...details,name:'Đỗ',phone:'+84 (852) 187-503'});
   assert.equal(singleName.payment.transferContent,'NYC27 DO 84852187503');
+  const spaced=buildRegistration({...details,name:'  Đặng   Thị-Minh  Anh  ',phone:'0901234567'});
+  assert.equal(spaced.payment.transferContent,'NYC27 DANG THI MINH ANH 0901234567');
+  assert.equal(new URL(spaced.payment.qrUrl).searchParams.get('addInfo'),spaced.payment.transferContent);
   assert.throws(()=>buildRegistration({...details,phone:'abc'}));
 });
 test('group mode keeps only selected services; unknown services are rejected', () => {

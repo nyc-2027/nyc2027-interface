@@ -14,9 +14,9 @@ test('group email records the Early Impactor count and full deposit credit',()=>
 });
 test('new reference matches across registration QR, email and payment reminder QR',()=>{
  const booking=buildRegistration({name:'Dương Minh Sơn',email:'son@example.invalid',phone:'0852187503',member:'non-member',travelMode:'individual',addons:[]});
- assert.equal(new URL(booking.payment.qrUrl).searchParams.get('addInfo'),'NYC27 SON 0852187503');
- assert.equal(new URL(emailQrUrl(booking)).searchParams.get('addInfo'),'NYC27 SON 0852187503');
- for(const kind of ['registered','reminder'] as const){assert.ok(confirmationEmail(booking,kind).text.includes('NYC27 SON 0852187503'));}
+ assert.equal(new URL(booking.payment.qrUrl).searchParams.get('addInfo'),'NYC27 DUONG MINH SON 0852187503');
+ assert.equal(new URL(emailQrUrl(booking)).searchParams.get('addInfo'),'NYC27 DUONG MINH SON 0852187503');
+ for(const kind of ['registered','reminder'] as const){assert.ok(confirmationEmail(booking,kind).text.includes('NYC27 DUONG MINH SON 0852187503'));}
 });
 test('registration email escapes guest input and explicitly leaves payment unconfirmed', () => {
   const email = confirmationEmail(payload, 'registered');

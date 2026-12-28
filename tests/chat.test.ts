@@ -22,6 +22,8 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('Ngày 17/01/2027 thêm Tour Vén Cửa'));
   assert.ok(context.includes('https://zalo.me/g/n8pywouh0nfzcylfoe0r'));
   assert.ok(context.includes('1050000'));
+  for(const price of ['1100000','1150000','1300000','1350000'])assert.ok(context.includes(price));
+  assert.ok(!context.includes('Priority/Impactor single-night prices are equal'));
   assert.ok(context.includes('Combo Priority through 25/12/2026'));
   assert.ok(context.includes('Impactor from 26/12/2026'));
   assert.ok(context.includes('500000'));

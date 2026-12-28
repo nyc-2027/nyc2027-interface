@@ -70,11 +70,11 @@ export function buildRegistration(input: Record<string, unknown>) {
   order.serviceCounts = serviceCounts;
   if (legacyEarlySelection) delete order.earlyImpactorCount;
   const amount = international ? Math.round((pack!.price + extrasUsd + golfUsd) * rate) + extrasVnd : total;
-  // Use only the final name word; bank references are uppercase, without accents.
-  const givenName = order.name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase().match(/[A-Z]+/g)?.at(-1) || 'KHACH';
+  // Keep every name word; bank references are uppercase, without accents.
+  const fullName = order.name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'D').toUpperCase().match(/[A-Z]+/g)?.join(' ') || 'KHACH';
   const phone = order.phone.replace(/\D/g, '');
   if (!phone) throw new Error('Invalid phone');
-  const transferContent = `NYC27 ${givenName} ${phone}`;
+  const transferContent = `NYC27 ${fullName} ${phone}`;
   const bankId = process.env.BANK_ID || '970436';
   const account = process.env.BANK_ACCOUNT || '1050120408';
   const accountName = process.env.BANK_NAME || 'CLB DOANH NHAN TRE THE GIOI TAI VIET NAM';

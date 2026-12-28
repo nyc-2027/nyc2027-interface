@@ -10,6 +10,7 @@ export function programPrice(tier: Tier, member: MemberType, ticket: ProgramTick
   if (ticket === 'none') return 0;
   if (ticket === 'combo') return comboPrice(tier, member);
   if (tier === 'early') return ticket === 'culture' ? 850000 : 950000;
+  if (tier === 'impactor') return (ticket === 'culture' ? 1100000 : 1300000) + (member === 'non-member' ? 50000 : 0);
   return (ticket === 'culture' ? 950000 : 1000000) + (member === 'non-member' ? 50000 : 0);
 }
 export function programTicketLabel(order: Pick<Order, 'programTicket' | 'internationalPackageId' | 'tier'>) {

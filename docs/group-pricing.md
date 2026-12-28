@@ -7,3 +7,5 @@
 - Lưu số người Early trong `order_data` JSON, không cần migration. Admin, email, Excel và Sheets (cột Early Impactor hiện tại) hiển thị số người và tổng khấu trừ. Không thay đổi số tiền của đơn đã lưu.
 - Đơn cũ chỉ có boolean Early tiếp tục được đọc là một khoản cọc 699.000đ. API tương thích payload cũ chưa có số người; form mới luôn gửi số người rõ ràng.
 - Pikalong dùng cùng giá đoàn; khi khách nêu số người Early thì tính theo số đó. Tiền cọc cụ thể được ưu tiên thay vì trừ Early thêm lần nữa.
+
+Giá Impactor cập nhật theo ảnh BTC ngày 28/12/2026: combo 2.200.000đ Member / 2.300.000đ Non-member; Culture Night 1.100.000đ / 1.150.000đ; Gala Night 1.300.000đ / 1.350.000đ. Chỉ thay giá vé lẻ Impactor vì combo đã đúng. Giữ mốc chuyển hạng 26/12/2026 đã chốt, giá Priority/Early và ưu đãi đoàn từ 20 người. Không tính lại các đơn đã lưu.
