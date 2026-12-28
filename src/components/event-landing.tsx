@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { LocalizedLink as Link, useLocale } from './locale-provider';
 import EventAgenda from './event-agenda';
 import CultureNightCallout from './culture-night-callout';
+import SponsorshipCallout from './sponsorship-callout';
 import EventUpdates from './event-updates';
 import { BusFront, CalendarDays, ChevronDown, Compass, Hotel, MapPin, Menu, MessageCircle, Plus, Sparkles, Ticket, X } from './icon';
 import HeroVideo from './hero-video';
@@ -36,7 +37,7 @@ export default function EventLanding() {
       <Brand href="#top" variant="lfi" />
       <nav className={menu ? 'main-nav is-open' : 'main-nav'} aria-label={t("Điều hướng chính")}>
         { [[t("Về sự kiện"), '#su-kien'], [t("Lịch trình"), '#lich-trinh'], [t("Trải nghiệm"), '#golf'], [t("Lưu trú"), '#luu-tru'], [t("Không gian"), '#khong-gian'], [t("Hỏi đáp"), '#hoi-dap']].map(([label, url]) => <a href={url} key={url} onClick={() => setMenu(false)}>{t(label)}</a>) }
-        <Link href="/challenge">Impactor Challenge</Link><Link className="nav-register" href="/dang-ky">{t("Đăng ký tham dự")}</Link>
+        <Link href="/tai-tro" onClick={() => setMenu(false)}>{locale === 'en' ? 'Sponsorship' : 'Tài trợ'}</Link><Link href="/challenge">Impactor Challenge</Link><Link className="nav-register" href="/dang-ky">{t("Đăng ký tham dự")}</Link>
       </nav>
       <div className="header-actions"><Link className="button gold small header-register" href="/dang-ky">{t("Đăng ký tham dự")}</Link><button className="mobile-menu" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Menu">{menu ? <X /> : <Menu />}</button></div>
     </header>
@@ -65,6 +66,7 @@ export default function EventLanding() {
 
       <EventAgenda />
       <CultureNightCallout />
+      <SponsorshipCallout />
 
 
 
@@ -78,7 +80,7 @@ export default function EventLanding() {
 
       <section className="closing-section"><div className="container"><p className="eyebrow">{t("15 – 17.01.2027 · NINH BÌNH")}</p><h2>{t("Hẹn bạn ở")} <em>{t("khởi đầu mới.")}</em></h2><Link className="button navy" href="/dang-ky"><Ticket size={18} />{t("Trở thành một phần của NYC 2027")}</Link></div></section>
     </main>
-    <footer><div className="container footer-top"><Brand href="#top" /><p>{t("Được tổ chức bởi")} <strong>JCI Vietnam</strong><br />{t("Ninh Bình · Việt Nam")}</p><div><a href="#lich-trinh">{t("Lịch trình")}</a><Link href="/dang-ky">{t("Đăng ký tham dự")}</Link><a href="#hoi-dap">{t("Hỗ trợ")}</a><a href="tel:0941752949">0941752949 · Đỗ Diệu Linh</a></div></div><div className="container footer-bottom"><span>© 2027 JCI Vietnam Newyear Convention</span><span>{t("Gặp gỡ hôm nay. Tạo tác động ngày mai.")}</span></div></footer>
+    <footer><div className="container footer-top"><Brand href="#top" /><p>{t("Được tổ chức bởi")} <strong>JCI Vietnam</strong><br />{t("Ninh Bình · Việt Nam")}</p><div><a href="#lich-trinh">{t("Lịch trình")}</a><Link href="/dang-ky">{t("Đăng ký tham dự")}</Link><Link href="/tai-tro">{locale === 'en' ? 'Sponsorship' : 'Tài trợ'}</Link><a href="#hoi-dap">{t("Hỗ trợ")}</a><a href="tel:0941752949">0941752949 · Đỗ Diệu Linh</a></div></div><div className="container footer-bottom"><span>© 2027 JCI Vietnam Newyear Convention</span><span>{t("Gặp gỡ hôm nay. Tạo tác động ngày mai.")}</span></div></footer>
     <button className="assistant-fab chatbot-launcher" onClick={() => setAssistant(!assistant)} aria-expanded={assistant} aria-label={"Pikalong"} title={"Pikalong"}><img className="chatbot-launcher-avatar" src="/images/pikalongs.png" alt="" width={56} height={56} /><span className="chatbot-ai-badge">AI</span><span className="sr-only">Pikalong</span></button>
     {assistant && <EventChatbot onClose={() => setAssistant(false)} />}
   </div>;
