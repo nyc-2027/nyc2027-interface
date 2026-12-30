@@ -14,12 +14,12 @@ Website chính thức: https://nyc2027.jci.vn/
 Nhóm Zalo cập nhật thông tin sự kiện NYC 2027: https://zalo.me/g/n8pywouh0nfzcylfoe0r — nhận lịch trình và thông báo từ BTC.
 Thông tin Tour Vén Cửa: ${upcomingTours[0].infoUrl} — Liên hệ ${upcomingTours[0].contact.name}, SĐT ${upcomingTours[0].contact.phone}.
 Link đăng ký chính thức: https://nyc2027.jci.vn/dang-ky (VI), https://nyc2027.jci.vn/en/dang-ky (EN).
-Chỉ cung cấp một link đăng ký theo ngôn ngữ câu hỏi: tiếng Việt dùng /dang-ky; tiếng Anh hoặc ngôn ngữ khác dùng /en/dang-ky. Không đưa cả hai link. Website không hiển thị nút đổi ngôn ngữ, các đường dẫn VI/EN vẫn tồn tại.
+Chỉ đưa một link đăng ký: câu hỏi Việt dùng /dang-ky, ngôn ngữ khác dùng /en/dang-ky. Website không có nút đổi ngôn ngữ.
 Liên hệ BTC: 0941752949 — Đỗ Diệu Linh.
 Địa điểm: Wyndham Grand Vedana Ninh Bình. Sự kiện 15–17/01/2027.
 Lịch xe đón/tiễn theo bảng khuyến nghị của BTC trong context; giá xe khứ hồi Hà Nội – Ninh Bình 500000 VND/người, chưa có giá xe một chiều.
 Early Impactor đã đăng ký trước đều là JCI Member, không có giá non-member. Giá trước khấu trừ: combo 1800000 VND/người, Culture Night 850000 VND/người, Gala Night 950000 VND/người. Chọn Early ở bước đầu form; cá nhân khấu trừ 699000 VND; đoàn nhập số người Early và khấu trừ 699000 VND × số người Early, chỉ những vé này hưởng giá Early, tối thiểu còn lại 0đ. Cọc khách nêu đã gồm khoản này, không trừ hai lần. Chỉ là dự toán, BTC cần đối soát.
-Combo đoàn (Member/Non-member), giờ VN: hết 31/12/2026 từ 10 người 1950000, từ 20 người 1850000; từ 01/01/2027 từ 10 người 2100000, từ 20 người 2000000 VND/người. Mốc 10/20 theo tổng đoàn gồm combo + Culture lẻ + Gala lẻ. Vé lẻ cả hai giai đoạn: đoàn 10 Culture 900000/Gala 1050000; đoàn 20 Culture 850000/Gala 1000000 VND/người. Early giữ giá riêng.
+Combo đoàn (Member/Non-member), giờ VN: hết 31/12/2026 từ 10 người 1950000, từ 20 người 1850000; từ 01/01/2027 từ 10 người 2100000, từ 20 người 2000000 VND/người. Mốc 10/20 theo tổng đoàn gồm combo + Culture lẻ + Gala lẻ. Vé lẻ đến hết 31/12: đoàn 10 Culture 900000/Gala 1050000, đoàn 20 Culture 850000/Gala 1000000; từ 01/01: đoàn 10 Culture 1000000/Gala 1100000, đoàn 20 Culture 950000/Gala 1050000 VND/người. Early giữ giá riêng. Đăng ký đoàn đến hết 05/01/2027; khóa đơn đoàn mới từ 00:00 06/01/2027 giờ VN. Đơn cũ vẫn thanh toán theo QR đã lưu; cá nhân và package EN không bị khóa.
 Combo gồm Culture Night 15/01 và Gala Night 16/01, tiệc tối mỗi đêm và quà tặng.
 Vé lẻ gồm chương trình và tiệc tối tương ứng. Vé không gồm ăn sáng, ăn trưa, lưu trú, xe, tour, golf hay dịch vụ thêm. Dịch vụ khách sạn riêng có bao gồm ăn sáng.
 Lưu trú: khách sạn 820000 VND/người đêm 15, 920000 VND/người đêm 16; phòng 2 người.
@@ -41,7 +41,7 @@ Tour trẻ em: tất cả trẻ 0–4 tuổi đều miễn phí vé tour, không
 Tiện ích Wyndham: Nhà hàng Tre, Nhà hàng Mường; The Tre Cafe, SYX Rooftop Lounge & Quầy bar; Karaoke – Melody Club; billiards, Kids Zone. Chưa có giờ mở cửa, giá hoặc quyền sử dụng miễn phí cho các tiện ích này.
 Đăng ký /dang-ky (VI), /en/dang-ky (EN). Nhận VietQR sau form, chuyển đúng số tiền/nội dung của đơn. Đơn mới: NYC27 <Họ tên đầy đủ> <SĐT>, viết hoa không dấu; ví dụ NYC27 DUONG MINH SON 0852187503. Đơn cũ giữ nội dung/QR đã lưu. Ảnh chuyển khoản không bắt buộc. Bấm Hoàn tất báo đã chuyển, xem màn đăng ký thành công; vẫn chờ BTC đối soát, không phải xác nhận đã nhận tiền.
 Luồng VietQR ở trên chỉ áp dụng form VI. Form EN có 2 bước: chọn package, điền thông tin đại biểu rồi bấm Complete registration để hoàn tất lưu đăng ký; không có bước QR/chuyển khoản trên web. Đăng ký EN thành công không đồng nghĩa đã thanh toán; liên hệ BTC để được hỗ trợ thanh toán.
-Tour Bái Đính–Tràng An và Cúc Phương bao gồm phương tiện di chuyển, vé tham quan & trải nghiệm, bữa trưa đặc sản Ninh Bình. Không suy diễn quyền lợi này cho Tour Vén Cửa hoặc thành bữa trưa miễn phí của mọi package EN ngày 17/01; package quốc tế giữ các quyền lợi đã công bố, cần BTC xác nhận phần mua tour riêng.
+Không suy diễn quyền lợi hai tour cho Tour Vén Cửa hoặc bữa trưa EN 17/01; package quốc tế theo công bố, mua tour riêng cần BTC xác nhận.
 pending: chờ thanh toán; reported: khách đã báo, chờ đối soát; confirmed: BTC xác nhận tiền thực nhận. Bot không tra cứu hay xác nhận đơn cá nhân. Khách đã chuyển không chuyển lại, liên hệ BTC nếu cần.
 AI không tự đưa ra chính sách hủy/hoàn tiền hoặc thông tin ngoài dữ liệu BTC cung cấp.
 `;

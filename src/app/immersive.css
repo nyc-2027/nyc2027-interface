@@ -445,3 +445,4 @@
   .immersive-site .countdown-label { font-size: 8px; }
   .immersive-site .scroll-cue { bottom: 18px; }
 }
+.travel-mode.is-closed{opacity:.6;cursor:not-allowed}.registration-group-deadline{margin:0 30px 18px;padding:12px 15px;border:1px solid #a4bfdc;border-radius:8px;background:#edf5ff;color:#244e79;font-size:12px;line-height:1.8}.registration-group-deadline[role=alert]{background:#fff3ed;border-color:#dcaa8b;color:#8a3c22}.registration-group-deadline .back-link{margin-top:8px}@media(max-width:600px){.registration-group-deadline{margin-inline:18px;font-size:11px}}

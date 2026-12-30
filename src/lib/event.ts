@@ -91,10 +91,21 @@ export const GROUP_SINGLE_NIGHT_OFFERS = [
   {minimum:10,culture:900000,gala:1050000},
   {minimum:20,culture:850000,gala:1000000},
 ] as const;
+export const GROUP_SINGLE_NIGHT_PROMOTIONS = [
+  {label:'Đến hết 31/12/2026',offers:GROUP_SINGLE_NIGHT_OFFERS},
+  {label:'Từ 01/01/2027',offers:[{minimum:10,culture:1000000,gala:1100000},{minimum:20,culture:950000,gala:1050000}]},
+] as const;
+export function groupSingleNightOffers(date=new Date()) {
+  return GROUP_SINGLE_NIGHT_PROMOTIONS[date.getTime()<Date.parse(GROUP_COMBO_PROMOTION_CUTOFF)?0:1].offers;
+}
+export const GROUP_REGISTRATION_CLOSE_AT = '2027-01-06T00:00:00+07:00';
+export const GROUP_REGISTRATION_CLOSED_MESSAGE = 'Đăng ký đoàn đã đóng từ 06/01/2027 (giờ Việt Nam). Bạn có thể đăng ký cá nhân hoặc liên hệ BTC 0941752949.';
+export function groupRegistrationOpen(date=new Date()) { return date.getTime()<Date.parse(GROUP_REGISTRATION_CLOSE_AT); }
 export function groupProgramPrice(ticket:ProgramTicket,groupSize:number,date=new Date()):number|null {
   if(ticket==='combo')return groupComboPrice(groupSize,date);
   if(ticket==='none')return null;
-  const offer=groupSize>=20?GROUP_SINGLE_NIGHT_OFFERS[1]:groupSize>=10?GROUP_SINGLE_NIGHT_OFFERS[0]:null;
+  const offers=groupSingleNightOffers(date);
+  const offer=groupSize>=20?offers[1]:groupSize>=10?offers[0]:null;
   return offer?.[ticket]??null;
 }
 export function programPricing(tier: Tier, member: MemberType, ticket: ProgramTicket, quantity: number, mode: TravelMode, earlyCount: number, date = new Date(), groupSize=quantity) {

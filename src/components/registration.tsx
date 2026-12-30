@@ -12,7 +12,7 @@ import ExtraServicesPicker, { ExtraServicesSummary } from './extra-services-pick
 import { activeExtras, countedServices, type ExtraQuantities } from '@/lib/resort-services';
 import { transferLabels } from '@/lib/transfers';
 import { upcomingTours } from '@/lib/event-updates';
-import { EARLY_IMPACTOR_CREDIT, addonsForMode, serviceQuantity, calculateTotal, programPrice, programPricing, GROUP_COMBO_PROMOTIONS, GROUP_COMBO_PROMOTION_CUTOFF, GROUP_SINGLE_NIGHT_OFFERS, emptyTicketCounts, ticketCountTotal, paidProgramTickets, programTicketSummary, type TicketCounts, type PaidProgramTicket, programTicketNames, tierNames, currentTier, servicesForMode, money, type ProgramTicket, type Addon, type MemberType, type Order, type Tier, type TravelMode } from '@/lib/event';
+import { EARLY_IMPACTOR_CREDIT, addonsForMode, serviceQuantity, calculateTotal, programPrice, programPricing, GROUP_COMBO_PROMOTIONS, GROUP_COMBO_PROMOTION_CUTOFF, GROUP_SINGLE_NIGHT_PROMOTIONS, GROUP_REGISTRATION_CLOSE_AT, GROUP_REGISTRATION_CLOSED_MESSAGE, groupRegistrationOpen, emptyTicketCounts, ticketCountTotal, paidProgramTickets, programTicketSummary, type TicketCounts, type PaidProgramTicket, programTicketNames, tierNames, currentTier, servicesForMode, money, type ProgramTicket, type Addon, type MemberType, type Order, type Tier, type TravelMode } from '@/lib/event';
 import { Check, ShieldCheck, ShoppingBag } from './icon';
 type Guest = { name: string; phone: string; handicap: string };
 const emptyGuest = (): Guest => ({ name: '', phone: '', handicap: '' });
@@ -50,6 +50,7 @@ export default function Registration() {
   const individualEarly = travelMode === 'individual' && earlyImpactor;
   const [programTicket, setProgramTicket] = useState<ProgramTicket>('combo');
   const [pricingDate, setPricingDate] = useState<Date|null>(null);
+  const groupClosed = pricingDate !== null && !groupRegistrationOpen(pricingDate);
   const tier:Tier = earlyCount > 0 && earlyCount === quantity ? 'early' : pricingDate ? currentTier(pricingDate,programTicket) : 'priority';
   const effectivePricingDate = pricingDate ?? new Date('2026-12-31T00:00:00+07:00');
   const ticketPricing = (ticket:ProgramTicket) => programPricing(tier, member, ticket, mixedTickets&&ticket!=='none'?mixedTickets[ticket]:quantity, travelMode, mixedEarlyTickets&&ticket!=='none'?mixedEarlyTickets[ticket]:earlyCount, effectivePricingDate,quantity);
@@ -70,7 +71,8 @@ export default function Registration() {
     let timer:ReturnType<typeof setTimeout>|undefined;
     const refresh=()=>{
       clearTimeout(timer);const now=new Date();setPricingDate(now);
-      const remaining=Date.parse(GROUP_COMBO_PROMOTION_CUTOFF)-now.getTime();
+      const boundaries=[GROUP_COMBO_PROMOTION_CUTOFF,GROUP_REGISTRATION_CLOSE_AT].map(Date.parse).filter(time=>time>now.getTime());
+      const remaining=boundaries.length?Math.min(...boundaries)-now.getTime():0;
       if(remaining>0)timer=setTimeout(refresh,Math.min(remaining,2147483647));
     };
     refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
@@ -110,18 +112,25 @@ export default function Registration() {
     if(travelMode==='group'&&assignedTickets!==0&&assignedTickets!==quantity){setError('Tổng số người đi combo, Culture Night lẻ và Gala Night lẻ phải bằng tổng số người trong đoàn.');highlight(document.getElementById('ticket-combo-count')!);return false;}
     return true;
   }
+  function checkGroupOpen(event:FormEvent<HTMLFormElement>){
+    const now=new Date();setPricingDate(now);
+    if(travelMode==='group'&&!groupRegistrationOpen(now)){event.preventDefault();setStep(0);setError(GROUP_REGISTRATION_CLOSED_MESSAGE);return false;}
+    return true;
+  }
   function next(event: FormEvent<HTMLFormElement>) {
+    if(!checkGroupOpen(event))return;
     if (!validate(event) || !validateGroupTickets()) return;
     if (step === 0 && selected.some(id => id.startsWith('villa')) && quantity < 8) { setError('Villa yêu cầu đoàn tối thiểu 8 người.'); highlight(document.getElementById('ticket-count')!); return; }
     goToStep(step + 1);
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
+    if(!checkGroupOpen(event))return;
     if (!validate(event) || !validateGroupTickets() || busy) return;
     const order: Order = { id: '', extraServices, serviceCounts: activeServiceCounts, ...(mixedTickets?{ticketCounts:mixedTickets}:{}), ...(mixedEarlyTickets?{earlyTicketCounts:mixedEarlyTickets}:{}), earlyImpactor: earlyCount > 0, earlyImpactorCount: earlyCount, programTicket, ...representative, chapter: member === 'member' ? memberChapter : representative.chapter, quantity, handicap: golf ? representative.handicap : undefined, travelMode, member, tier, addons: selected, total, status: 'pending', createdAt: '' };
     setBusy(true);
     order.transfers = selected.includes('bus') ? transfers : [];
     try { const saved = await register(order); setBooking(saved); goToStep(3); }
-    catch { setError('Chưa lưu được đăng ký. Vui lòng kiểm tra thông tin và thử lại.'); }
+    catch(error) { if(error instanceof Error&&error.message==='GROUP_REGISTRATION_CLOSED'){setPricingDate(new Date());setStep(0);setError(GROUP_REGISTRATION_CLOSED_MESSAGE);}else setError('Chưa lưu được đăng ký. Vui lòng kiểm tra thông tin và thử lại.'); }
     finally { setBusy(false); }
   }
   const repField = (key: keyof typeof representative, value: string) => setRepresentative(previous => ({ ...previous, [key]: value }));
@@ -141,15 +150,16 @@ export default function Registration() {
     <div className="modal-header"><div><p className="eyebrow blue">{step < 3 ? `BƯỚC ${step + 1}/3 · ĐĂNG KÝ THAM DỰ` : 'HẸN GẶP BẠN TẠI NINH BÌNH'}</p><h2 id="registration-title" ref={stepHeading} tabIndex={-1}>{stepTitles[step]}</h2></div></div>
     <ol className="registration-steps domestic-steps" aria-label="Tiến trình đăng ký">{stepNames.map((label, index) => <li className={step >= index ? 'active' : ''} aria-current={step === index ? 'step' : undefined} key={label}><b>{step > index ? <Check size={13} /> : index + 1}</b>{label}</li>)}</ol>
     <div className="demo-notice"><ShieldCheck size={19} /><span>Đăng ký được lưu an toàn. BTC xác nhận thanh toán sau khi đối soát.</span></div>
+    {step<3&&pricingDate&&<div className="registration-group-deadline" role={groupClosed&&travelMode==='group'?'alert':undefined}><p>{groupClosed?GROUP_REGISTRATION_CLOSED_MESSAGE:'Đăng ký đoàn đến hết 05/01/2027 (giờ Việt Nam).'}</p>{groupClosed&&travelMode==='group'&&<button type="button" className="back-link" disabled={busy} onClick={()=>{setTravelMode('individual');goToStep(0);}}>Chuyển sang đăng ký cá nhân</button>}</div>}
     {step === 0 && <form key="packages" className="registration-content" noValidate onSubmit={next}>
       {travelMode === 'individual' && <label className="cart-addon"><input type="checkbox" name="earlyImpactor" checked={earlyImpactor} disabled={busy} onChange={e => { setEarlyImpactor(e.target.checked); if (e.target.checked) setMember('member'); setPricingDate(new Date()); }} /><span>Tôi đã đăng ký Early Impactor<small>Giá ưu đãi hơn. Cọc đã thanh toán 699.000đ được trừ một lần cho cả đơn.</small></span><strong className="addon-price">−{money(EARLY_IMPACTOR_CREDIT)}</strong></label>}
-      <TravelModeSelector value={travelMode} onChange={mode => { setTravelMode(mode); setError(''); }} />
+      <TravelModeSelector groupClosed={groupClosed} value={travelMode} onChange={mode => { setTravelMode(mode); setError(''); }} />
       {travelMode === 'group' && <label className="field">Tổng số người trong đoàn *<input id="ticket-count" type="number" min={1} max={1000} step={1} required value={ticketCount || ''} onChange={e => changeGroupSize(Number(e.target.value))} /><small>Khách sạn tính theo người. Villa chỉ dành cho đoàn từ 8 người, tối đa 8 người/căn.</small></label>}
       {travelMode === 'group' && assignedTickets===0 && <label className="field">Số người đã đăng ký Early Impactor<input id="early-impactor-count" type="number" required min={0} max={quantity} step={1} value={groupEarlyCount} onChange={event => { setGroupEarlyCount(Number(event.target.value)); setPricingDate(new Date()); }} /><small>Trong tổng {quantity} người: {earlyCount} người Early Impactor. Khấu trừ {money(EARLY_IMPACTOR_CREDIT)} × {earlyCount} người = {money(EARLY_IMPACTOR_CREDIT * earlyCount)}. Vé Early giữ giá ưu đãi riêng.</small></label>}
       <label className="field">Đối tượng tham dự<select disabled={individualEarly} value={member} onChange={e => setMember(e.target.value as MemberType)}><option value="member">JCI Member</option>{!individualEarly && <option value="non-member">Non-member</option>}</select></label>
       {member === 'member' && <label className="field mt-4">Chapter JCI *<ChapterSelect id="jci-chapter" required value={memberChapter} onChange={setMemberChapter}/></label>}
       <p className="registration-help">Giá {tierNames[tier]}{tier === 'early' ? ' · dành cho người đã đăng ký Early Impactor' : tier === 'priority' ? ' · đến hết 25/12/2026' : ' · từ 26/12/2026'}. Tự chọn vé, xe và lưu trú theo nhu cầu.</p>
-      {travelMode === 'group' && <div className="registration-help"><strong>Ưu đãi vé theo tổng số người trong đoàn</strong>{GROUP_COMBO_PROMOTIONS.map(promotion=><p key={promotion.label}>{promotion.label}: {promotion.offers.map(offer=>`từ ${offer.minimum} người: ${money(offer.price)}/người`).join(' · ')}.</p>)}<p>Vé lẻ (cả hai giai đoạn): {GROUP_SINGLE_NIGHT_OFFERS.map(offer=>`đoàn từ ${offer.minimum}: Culture Night ${money(offer.culture)}, Gala Night ${money(offer.gala)}/người`).join(' · ')}.</p><p>Áp dụng cùng mức giá cho JCI Member và Non-member, theo giờ Việt Nam. Vé Early Impactor giữ giá {money(programPrice('early', member, 'combo'))}/người và khấu trừ cọc riêng.</p></div>}
+      {travelMode === 'group' && <div className="registration-help"><strong>Ưu đãi vé theo tổng số người trong đoàn</strong>{GROUP_COMBO_PROMOTIONS.map(promotion=><p key={promotion.label}>{promotion.label}: {promotion.offers.map(offer=>`từ ${offer.minimum} người: ${money(offer.price)}/người`).join(' · ')}.</p>)}{GROUP_SINGLE_NIGHT_PROMOTIONS.map(promotion=><p key={promotion.label}>Vé lẻ {promotion.label.toLowerCase()}: {promotion.offers.map(offer=>`đoàn từ ${offer.minimum}: Culture Night ${money(offer.culture)}, Gala Night ${money(offer.gala)}/người`).join(' · ')}.</p>)}<p>Áp dụng cùng mức giá cho JCI Member và Non-member, theo giờ Việt Nam. Vé Early Impactor giữ giá {money(programPrice('early', member, 'combo'))}/người và khấu trừ cọc riêng.</p></div>}
       <div className="custom-package-options">
         {travelMode==='group'?<GroupTicketPicker quantity={quantity} counts={groupTickets} earlyCounts={groupEarlyTickets} onChange={changeTicketCount} onEarlyChange={setGroupEarlyTickets} pricing={ticketPricing} disabled={busy}/>:<fieldset className="program-ticket-options"><legend>Vé tham dự chương trình</legend>{(['none', 'combo', 'culture', 'gala'] as ProgramTicket[]).map(ticket => <label className={`cart-addon ${programTicket === ticket ? 'ticket-selected' : ''}`} key={ticket}><input type="radio" name="program-ticket" value={ticket} checked={programTicket === ticket} onChange={() => { setPricingDate(new Date()); setProgramTicket(ticket); }} /><span>{programTicketNames[ticket]}<small>{ticket === 'none' ? 'Chỉ đăng ký các dịch vụ và hoạt động theo nhu cầu' : ticket === 'combo' ? 'Hai đêm chương trình + tiệc tối mỗi đêm + quà tặng' : 'Chương trình và tiệc tối của đêm tương ứng'}</small></span><strong className="addon-price">{quantity > 1 && <small className="addon-calculation">{ticketCalculation(ticket)} =</small>}{money(ticketPricing(ticket).total)}</strong></label>)}<p className="showcase-note">Vé chương trình không bao gồm ăn sáng, ăn trưa, phòng/villa, di chuyển, tour, golf và dịch vụ mua thêm.</p></fieldset>}
         <fieldset className="service-day-group"><legend>Di chuyển</legend>{availableAddons.filter(item => item.category === 'transport').map(item => addonRow(item))}<p className="registration-help">Xe khứ hồi Hà Nội – Ninh Bình. Bỏ chọn nếu bạn tự di chuyển.</p>{selected.includes('bus') && <TransferPicker value={transfers} onChange={setTransfers}/>}</fieldset>
@@ -157,7 +167,7 @@ export default function Registration() {
       </div>
       <p className="registration-next-note">Golf, tour, pickleball, tắm khoáng và các sự kiện miễn phí được chọn ở bước tiếp theo.</p>
       {totalSummary()}
-      {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit">Tiếp tục · Chọn hoạt động</button>
+      {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit" disabled={travelMode==='group'&&groupClosed}>Tiếp tục · Chọn hoạt động</button>
     </form>}
     {step === 1 && <form key="activities" className="registration-content" noValidate onSubmit={next}>
       <div className="registration-selection"><strong>Vé và dịch vụ đã chọn</strong><span>{quantity} người · {ticketSummary}</span><button className="back-link" type="button" onClick={() => goToStep(0)}>Đổi vé hoặc dịch vụ</button></div>
@@ -166,7 +176,7 @@ export default function Registration() {
       {(['15', '16', '17'] as const).map(day => <fieldset className="service-day-group" key={day}><legend>Ngày {day}/01/2027</legend><div className="cart-addon-list">{availableAddons.filter(item => item.day === day && item.category === 'experience').map(item => addonRow(item))}{upcomingTours.filter(tour => tour.day === day).map(tour => <div className="cart-addon upcoming-tour" key={tour.id}><span>{tour.name.vi}<small>{tour.description.vi}</small><TourContact tourId={tour.id} /></span><strong className="addon-price">Giá sẽ công bố</strong></div>)}</div></fieldset>)}
       <fieldset className="service-day-group"><legend>Hoạt động không gắn ngày</legend>{availableAddons.filter(item => !item.day && item.category === 'experience' && item.id !== 'mineral').map(item => addonRow(item))}<ExtraServicesPicker group="resort" value={extraQuantities} onChange={setExtraQuantities} /></fieldset>
       {totalSummary()}
-      {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit">Tiếp tục · Thông tin & tổng kết</button>
+      {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit" disabled={travelMode==='group'&&groupClosed}>Tiếp tục · Thông tin & tổng kết</button>
       <button className="back-link" type="button" onClick={() => goToStep(0)}>Quay lại chọn dịch vụ</button>
     </form>}
     {step === 2 && <form key="details" className="registration-content" noValidate onSubmit={submit}>
@@ -188,7 +198,7 @@ export default function Registration() {
         {earlyCount > 0 && <div><dt>Đã đặt cọc Early Impactor<small>{money(EARLY_IMPACTOR_CREDIT)} × {earlyCount} người</small></dt><dd>−{money(EARLY_IMPACTOR_CREDIT * earlyCount)}</dd></div>}
       </dl>{totalSummary()}<button className="registration-edit" type="button" disabled={busy} onClick={() => goToStep(1)}>Chỉnh sửa hoạt động</button></section>
       <label className="consent"><input type="checkbox" required />Tôi đồng ý để BTC lưu thông tin đăng ký của tôi và các thành viên đã đồng ý ủy quyền nhằm tổ chức sự kiện và đối soát thanh toán.</label>
-      {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit" disabled={busy}>{busy ? 'Đang tạo đăng ký…' : 'Xác nhận đăng ký & thanh toán'}</button>
+      {error && <p className="form-error" role="alert">{error}</p>}<button className="button navy full" type="submit" disabled={busy||(travelMode==='group'&&groupClosed)}>{busy ? 'Đang tạo đăng ký…' : 'Xác nhận đăng ký & thanh toán'}</button>
       <button className="back-link" type="button" disabled={busy} onClick={() => goToStep(1)}>Quay lại chọn hoạt động</button>
     </form>}
     {step === 3 && booking && <Payment booking={booking} />}

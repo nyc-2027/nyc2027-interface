@@ -21,7 +21,7 @@ test('group promotions use the server date, ignore forged totals and match the Q
    assert.equal(mixed.order.total,2*1800000+18*twenty-2*699000);
    for(const programTicket of ['culture','gala'] as const){
     const booking=buildRegistration({...group,quantity:20,programTicket},date);
-    assert.equal(booking.order.total,20*(programTicket==='culture'?850000:1000000));
+    assert.equal(booking.order.total,20*(programTicket==='culture'?(twenty===1850000?850000:950000):(twenty===1850000?1000000:1050000)));
    }
   }
  }

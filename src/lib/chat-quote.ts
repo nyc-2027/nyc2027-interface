@@ -1,4 +1,4 @@
-import { EARLY_IMPACTOR_CREDIT,addons,programPricing,currentTier,money,programPrice,programTicketNames,type ProgramTicket } from './event';
+import { EARLY_IMPACTOR_CREDIT,addons,programPricing,currentTier,groupRegistrationOpen,money,programPrice,programTicketNames,type ProgramTicket } from './event';
 import { internationalAddons,internationalGolfPriceUsd,internationalPackages,usd } from './international';
 import { extraServices } from './resort-services';
 import { upcomingTours } from './event-updates';
@@ -29,6 +29,7 @@ export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=n
  const earlyCount=q.earlyImpactorCount??(allocated?allocatedCount:early?1:0);
  const legacyEarly=early&&q.earlyImpactorCount===undefined&&!allocated;
  if(ticketQuantity>0&&earlyCount>groupSize)return null;
+ if(q.currency==='VND'&&groupSize>1&&!groupRegistrationOpen(date))return en?'New group registration closed on 6 January 2027 (Vietnam time). You can register individually or contact the COC at **0941752949**. Existing orders retain their saved payment details.':'Đăng ký đoàn mới đã đóng từ 06/01/2027 (giờ Việt Nam). Bạn có thể đăng ký cá nhân hoặc liên hệ BTC **0941752949**. Đơn đã tạo vẫn dùng nội dung thanh toán đã lưu.';
  if(early&&!legacyEarly&&!allocated&&paidItems.length>1)return en?'How many Early Impactor guests have combo, Culture Night and Gala Night tickets? Please specify the split.':'Bạn cho biết số người Early Impactor đi combo, Culture Night lẻ và Gala Night lẻ để mình tính đúng giá nhé.';
  if(q.member==='unknown'&&!legacyEarly)return en?'Are you a **JCI Member** or **Non-member**? Please confirm so I can calculate the correct price.':'Bạn là **JCI Member** hay **Non-member**? Bạn xác nhận giúp mình để mình tính đúng giá nhé.';
  const earlyCredit=q.currency==='VND'&&earlyCount>0&&q.deposit===0;

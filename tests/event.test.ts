@@ -17,7 +17,7 @@ test('combo promotion changes at Vietnam midnight and applies at 10/20-person bo
    }
    assert.deepEqual(programPricing(tier,member,'combo',20,'group',2,date).parts,[{early:true,quantity:2,price:1800000},{early:false,quantity:18,price:twenty}]);
    assert.equal(programPricing(tier,member,'combo',20,'individual',0,date).total,20*programPrice(tier,member));
-   for(const [ticket,price] of [['none',0],['culture',850000],['gala',1000000]] as const)assert.equal(programPricing(tier,member,ticket,20,'group',0,date).total,20*price);
+   for(const [ticket,price] of [['none',0],['culture',twenty===1850000?850000:950000],['gala',twenty===1850000?1000000:1050000]] as const)assert.equal(programPricing(tier,member,ticket,20,'group',0,date).total,20*price);
    assert.equal(calculateTotal(tier,member,[],20,'combo',false,undefined,'group',{}, {},date),20*twenty);
   }
  }

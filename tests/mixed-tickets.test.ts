@@ -22,18 +22,18 @@ test('mixed ticket quantities are integer, bounded, and Early allocations stay i
 test('mixed groups use total headcount for every line and match QR totals across the date cutoff',()=>{
  for(const member of ['member','non-member'])for(const [index,date] of dates.entries()){
   const booking=buildRegistration({...details,member,ticketCounts:counts,total:1,programTicket:'none'},date);
-  assert.equal(booking.order.total,[27750000,29250000][index]);
+  assert.equal(booking.order.total,[27750000,30000000][index]);
   assert.equal(booking.payment.amount,booking.order.total);
   assert.equal(new URL(booking.payment.qrUrl).searchParams.get('amount'),String(booking.order.total));
   assert.deepEqual(booking.order.ticketCounts,counts);
   const ten=buildRegistration({...details,member,quantity:10,ticketCounts:{combo:4,culture:3,gala:3}},date);
-  assert.equal(ten.order.total,[13650000,14250000][index]);
+  assert.equal(ten.order.total,[13650000,14700000][index]);
  }
 });
 
 test('single-night group rates use 9/10/19/20 boundaries in both periods and member categories',()=>{
- for(const date of dates)for(const member of ['member','non-member'] as const)for(const quantity of [9,10,19,20,21])for(const ticket of ['culture','gala'] as const){
-  const rate=quantity<10?programPrice(currentTier(date),member,ticket):ticket==='culture'?(quantity>=20?850000:900000):(quantity>=20?1000000:1050000);
+ for(const [index,date] of dates.entries())for(const member of ['member','non-member'] as const)for(const quantity of [9,10,19,20,21])for(const ticket of ['culture','gala'] as const){
+  const rate=quantity<10?programPrice(currentTier(date),member,ticket):ticket==='culture'?(quantity>=20?[850000,950000][index]:[900000,1000000][index]):(quantity>=20?[1000000,1050000][index]:[1050000,1100000][index]);
   assert.equal(programPricing(currentTier(date),member,ticket,quantity,'group',0,date).total,quantity*rate);
   assert.equal(programPricing(currentTier(date),member,ticket,quantity,'individual',0,date).total,quantity*programPrice(currentTier(date),member,ticket));
  }
@@ -42,7 +42,7 @@ test('single-night group rates use 9/10/19/20 boundaries in both periods and mem
 test('mixed Early guests receive their own ticket price and deposit credit once',()=>{
  for(const [index,date] of dates.entries()){
   const booking=buildRegistration({...details,ticketCounts:counts,earlyImpactorCount:4,earlyTicketCounts:{combo:2,culture:1,gala:1}},date);
-  assert.equal(booking.order.total,[24804000,26004000][index]);
+  assert.equal(booking.order.total,[24804000,26604000][index]);
   assert.equal(booking.order.earlyImpactorCount,4);
   assert.deepEqual(booking.order.earlyTicketCounts,{combo:2,culture:1,gala:1});
  }
@@ -70,9 +70,9 @@ test('admin Excel, Sheets and confirmation emails retain all ticket counts',()=>
 test('bot quotes mixed groups using total headcount and allocates Early credit only once',()=>{
  const quote={currency:'VND',language:'vi',member:'member',deposit:0,earlyImpactor:false,earlyImpactorCount:0,items:[{id:'combo',quantity:10,unit:'person'},{id:'culture',quantity:5,unit:'person'},{id:'gala',quantity:5,unit:'person'}]};
  for(const [index,date] of dates.entries()){
-  assert.ok(calculateChatQuote(quote,'vi',date)!.includes(['27.750.000','29.250.000'][index]));
+  assert.ok(calculateChatQuote(quote,'vi',date)!.includes(['27.750.000','30.000.000'][index]));
   const early={...quote,earlyImpactor:true,earlyImpactorCount:4,items:quote.items.map((item,i)=>({...item,earlyQuantity:[2,1,1][i]}))};
-  assert.ok(calculateChatQuote(early,'vi',date)!.includes(['24.804.000','26.004.000'][index]));
+  assert.ok(calculateChatQuote(early,'vi',date)!.includes(['24.804.000','26.604.000'][index]));
   assert.ok(calculateChatQuote({...quote,earlyImpactor:true,earlyImpactorCount:2},'vi',date)!.includes('số người Early Impactor'));
  }
  const repeatedGuests={...quote,groupSize:10,items:[{id:'culture',quantity:10,unit:'person'},{id:'gala',quantity:10,unit:'person'}]};

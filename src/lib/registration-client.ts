@@ -9,7 +9,7 @@ export function restoreBooking(international: boolean): Booking | null {
 export async function register(order: Order): Promise<Booking> {
   const response = await fetch('/api/registrations', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
+  if (!response.ok) throw new Error(data.code==='GROUP_REGISTRATION_CLOSED'?data.code:data.error);
   rememberBooking(data);
   return data;
 }

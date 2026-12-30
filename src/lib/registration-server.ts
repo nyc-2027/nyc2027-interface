@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { addons, calculateTotal, currentTier, servicesForMode, validateTicketCounts,validateEarlyTicketCounts,ticketCountTotal,emptyTicketCounts,paidProgramTickets,type TicketCounts,type Order, type ProgramTicket } from './event';
+import { addons, calculateTotal, currentTier, groupRegistrationOpen, servicesForMode, validateTicketCounts,validateEarlyTicketCounts,ticketCountTotal,emptyTicketCounts,paidProgramTickets,type TicketCounts,type Order, type ProgramTicket } from './event';
 import { internationalPackages, internationalGolfPriceUsd, internationalAddons } from './international';
 import { jciChapters } from './chapters';
 import { validateTransfers } from './transfers';
@@ -28,6 +28,7 @@ export function buildRegistration(input: Record<string, unknown>, date = new Dat
   if (!Array.isArray(input.addons) || input.addons.some(id => typeof id !== 'string' || !addons.some(a => a.id === id && a.available !== false) && !(input.currency === 'USD' && internationalAddons.some(a => a.id === id)))) throw new Error('Invalid services');
   const selected = input.currency === 'USD' ? [...new Set(input.addons as string[])] : servicesForMode(travelMode, input.addons);
   const international = input.currency === 'USD';
+  if(!international&&travelMode==='group'&&!groupRegistrationOpen(date))throw new Error('GROUP_REGISTRATION_CLOSED');
   const transfers = validateTransfers(input.transfers);
   if (transfers.length && !international && !selected.includes('bus')) throw new Error('Transfer requires bus service');
   if (input.earlyImpactor !== undefined && typeof input.earlyImpactor !== 'boolean') throw new Error('Invalid Early Impactor selection');
