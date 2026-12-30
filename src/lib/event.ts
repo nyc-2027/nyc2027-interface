@@ -5,6 +5,28 @@ export type Tier = 'early' | 'priority' | 'impactor';
 export const tierNames = { early: 'Early Impactor', priority: 'Priority Impactor', impactor: 'Impactor' };
 export type TravelMode = 'group' | 'individual';
 export type ProgramTicket = 'combo' | 'culture' | 'gala' | 'none';
+export const paidProgramTickets = ['combo','culture','gala'] as const;
+export type PaidProgramTicket = typeof paidProgramTickets[number];
+export type TicketCounts = Record<PaidProgramTicket,number>;
+export function emptyTicketCounts():TicketCounts { return {combo:0,culture:0,gala:0}; }
+export function ticketCountTotal(counts:TicketCounts) { return paidProgramTickets.reduce((sum,ticket)=>sum+counts[ticket],0); }
+export function validateTicketCounts(value:unknown,quantity:number):TicketCounts {
+  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(key=>!(paidProgramTickets as readonly string[]).includes(key)))throw new Error('Invalid ticket counts');
+  const input=value as Record<string,unknown>;
+  const counts=emptyTicketCounts();
+  for(const ticket of paidProgramTickets){
+    const count=input[ticket]===undefined?0:input[ticket];
+    if(!Number.isInteger(count)||Number(count)<0||Number(count)>quantity)throw new Error('Invalid ticket counts');
+    counts[ticket]=Number(count);
+  }
+  if(ticketCountTotal(counts)>quantity)throw new Error('Ticket counts exceed group size');
+  return counts;
+}
+export function validateEarlyTicketCounts(value:unknown,counts:TicketCounts):TicketCounts {
+  const early=value===undefined?emptyTicketCounts():validateTicketCounts(value,ticketCountTotal(counts));
+  if(paidProgramTickets.some(ticket=>early[ticket]>counts[ticket]))throw new Error('Early ticket counts exceed ticket quantities');
+  return early;
+}
 export const programTicketNames = { none: 'Không tham gia Culture Night / Gala Night', combo: 'Combo Culture Night + Gala Night', culture: 'Culture Night · 15/01', gala: 'Gala Night · 16/01' };
 export function programPrice(tier: Tier, member: MemberType, ticket: ProgramTicket = 'combo') {
   if (ticket === 'none') return 0;
@@ -13,8 +35,15 @@ export function programPrice(tier: Tier, member: MemberType, ticket: ProgramTick
   if (tier === 'impactor') return (ticket === 'culture' ? 1100000 : 1300000) + (member === 'non-member' ? 50000 : 0);
   return (ticket === 'culture' ? 950000 : 1000000) + (member === 'non-member' ? 50000 : 0);
 }
-export function programTicketLabel(order: Pick<Order, 'programTicket' | 'internationalPackageId' | 'tier'>) {
-  return order.internationalPackageId ? `${order.internationalPackageId === 'delegate' ? 'Delegate' : 'Experience'} Package` : `${programTicketNames[order.programTicket || 'combo']} · ${tierNames[order.tier]}`;
+export function programTicketSummary(order:Pick<Order,'programTicket'|'ticketCounts'|'quantity'>) {
+  if(!order.ticketCounts)return programTicketNames[order.programTicket||'combo'];
+  const labels=paidProgramTickets.filter(ticket=>order.ticketCounts![ticket]>0).map(ticket=>`${programTicketNames[ticket]} × ${order.ticketCounts![ticket]}`);
+  const noTicket=Math.max(0,(order.quantity??ticketCountTotal(order.ticketCounts))-ticketCountTotal(order.ticketCounts));
+  if(noTicket)labels.push(`${programTicketNames.none} × ${noTicket}`);
+  return labels.join('; ')||programTicketNames.none;
+}
+export function programTicketLabel(order: Pick<Order, 'programTicket' | 'internationalPackageId' | 'tier' | 'ticketCounts' | 'quantity'>) {
+  return order.internationalPackageId ? `${order.internationalPackageId === 'delegate' ? 'Delegate' : 'Experience'} Package` : `${programTicketSummary(order)} · ${tierNames[order.tier]}`;
 }
 export function servicesForMode(mode: TravelMode, selected: string[]) {
   const allowed = addonsForMode(mode).map(a => a.id);
@@ -46,24 +75,49 @@ export function comboPrice(tier: Tier, member: MemberType) {
   return (tier === 'priority' ? 1950000 : 2200000) + (member === 'non-member' ? 100000 : 0);
 }
 export const EARLY_IMPACTOR_CREDIT = 699000;
-export const GROUP_COMBO_MINIMUM = 20;
-export const GROUP_COMBO_PRICE = 1850000;
-export function programPricing(tier: Tier, member: MemberType, ticket: ProgramTicket, quantity: number, mode: TravelMode, earlyCount: number) {
+export const GROUP_COMBO_PROMOTION_CUTOFF = '2027-01-01T00:00:00+07:00';
+export const GROUP_COMBO_PROMOTIONS = [
+  { label:'Đến hết 31/12/2026', offers:[{minimum:10,price:1950000},{minimum:20,price:1850000}] },
+  { label:'Từ 01/01/2027', offers:[{minimum:10,price:2100000},{minimum:20,price:2000000}] },
+] as const;
+export function groupComboOffers(date = new Date()) {
+  return GROUP_COMBO_PROMOTIONS[date.getTime()<Date.parse(GROUP_COMBO_PROMOTION_CUTOFF)?0:1].offers;
+}
+export function groupComboPrice(quantity: number, date = new Date()): number|null {
+  const offers=groupComboOffers(date);
+  return quantity>=offers[1].minimum?offers[1].price:quantity>=offers[0].minimum?offers[0].price:null;
+}
+export const GROUP_SINGLE_NIGHT_OFFERS = [
+  {minimum:10,culture:900000,gala:1050000},
+  {minimum:20,culture:850000,gala:1000000},
+] as const;
+export function groupProgramPrice(ticket:ProgramTicket,groupSize:number,date=new Date()):number|null {
+  if(ticket==='combo')return groupComboPrice(groupSize,date);
+  if(ticket==='none')return null;
+  const offer=groupSize>=20?GROUP_SINGLE_NIGHT_OFFERS[1]:groupSize>=10?GROUP_SINGLE_NIGHT_OFFERS[0]:null;
+  return offer?.[ticket]??null;
+}
+export function programPricing(tier: Tier, member: MemberType, ticket: ProgramTicket, quantity: number, mode: TravelMode, earlyCount: number, date = new Date(), groupSize=quantity) {
   const count = Math.min(quantity, Math.max(0, earlyCount));
-  const regularPrice = mode === 'group' && quantity >= GROUP_COMBO_MINIMUM && ticket === 'combo' ? GROUP_COMBO_PRICE : programPrice(tier, member, ticket);
+  const offer = mode === 'group' ? groupProgramPrice(ticket,groupSize,date) : null;
+  const regularPrice = offer ?? programPrice(tier, member, ticket);
   const parts = [
     { early: true, quantity: count, price: programPrice('early', member, ticket) },
     { early: false, quantity: quantity - count, price: regularPrice },
   ].filter(part => part.quantity > 0);
   return { parts, total: parts.reduce((sum, part) => sum + part.price * part.quantity, 0) };
 }
+export function mixedProgramPricing(tier:Tier,member:MemberType,counts:TicketCounts,mode:TravelMode,earlyCounts:TicketCounts=emptyTicketCounts(),date=new Date(),groupSize=ticketCountTotal(counts)) {
+  const rows=paidProgramTickets.map(ticket=>({ticket,quantity:counts[ticket],...programPricing(tier,member,ticket,counts[ticket],mode,earlyCounts[ticket],date,groupSize)}));
+  return {rows,total:rows.reduce((sum,row)=>sum+row.total,0)};
+}
 export function orderEarlyCount(order: Pick<Order, 'earlyImpactor' | 'earlyImpactorCount'>) {
   return order.earlyImpactorCount ?? (order.earlyImpactor ? 1 : 0);
 }
 export function orderEarlyCredit(order: Pick<Order, 'earlyImpactor' | 'earlyImpactorCount'>) { return orderEarlyCount(order) * EARLY_IMPACTOR_CREDIT; }
-export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false, earlyCount?: number, mode: TravelMode = 'individual', extraServices: ExtraQuantities = {}, serviceCounts: ExtraQuantities = {}) {
+export function calculateTotal(tier: Tier, member: MemberType, selected: string[], quantity = 1, ticket: ProgramTicket = 'combo', earlyImpactor = false, earlyCount?: number, mode: TravelMode = 'individual', extraServices: ExtraQuantities = {}, serviceCounts: ExtraQuantities = {}, date = new Date(),ticketCounts?:TicketCounts,earlyTicketCounts?:TicketCounts) {
   const early = earlyImpactor || tier === 'early';
-  const tickets = earlyCount === undefined ? programPrice(early ? 'early' : tier, member, ticket) * quantity : programPricing(tier, member, ticket, quantity, mode, earlyCount).total;
+  const tickets = ticketCounts?mixedProgramPricing(tier,member,ticketCounts,mode,earlyTicketCounts,date,quantity).total:programPricing(tier,member,ticket,quantity,mode,earlyCount??(early?quantity:0),date).total;
   const credit = (earlyCount ?? (early ? 1 : 0)) * EARLY_IMPACTOR_CREDIT;
   return Math.max(0, tickets + addons.filter(a => a.available !== false && selected.includes(a.id)).reduce((sum, a) => sum + a.price * (serviceCounts[a.id] ?? serviceQuantity(a.id, quantity)), 0) + extraTotal(extraServices) - credit);
 }
@@ -72,6 +126,8 @@ export function currentTier(date = new Date(), _ticket: ProgramTicket = 'combo')
   return date.getTime() < Date.parse(cutoff) ? 'priority' : 'impactor';
 }
 export type Order = {
+  ticketCounts?: TicketCounts;
+  earlyTicketCounts?: TicketCounts;
   extraServices?: ExtraQuantities;
   serviceCounts?: ExtraQuantities;
   transfers?: string[];

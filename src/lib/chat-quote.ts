@@ -4,22 +4,36 @@ import { extraServices } from './resort-services';
 import { upcomingTours } from './event-updates';
 
 export const quoteItemIds=['combo','culture','gala','none',...addons.filter(a=>a.available!==false).map(a=>a.id),...extraServices.map(a=>a.id),...upcomingTours.map(tour=>tour.id),'delegate','experience','afterparty','bus_oneway','unknown'];
-export const chatQuoteSchema={type:'object',properties:{earlyImpactorCount:{type:'integer',minimum:0,maximum:1000},earlyImpactor:{type:'boolean'},currency:{type:'string',enum:['VND','USD']},member:{type:'string',enum:['member','non-member','unknown']},language:{type:'string',enum:['vi','en']},deposit:{type:'integer',minimum:0,maximum:10000000000},items:{type:'array',minItems:1,maxItems:32,items:{type:'object',properties:{id:{type:'string',enum:quoteItemIds},quantity:{type:'integer',minimum:1,maximum:1000},unit:{type:'string',enum:['person','room','villa']}},required:['id','quantity','unit'],additionalProperties:false}}},required:['currency','member','language','deposit','earlyImpactor','items'],additionalProperties:false};
-type QuoteItem={id:string;quantity:number;unit:'person'|'room'|'villa'};
-type Quote={currency:'VND'|'USD';member:'member'|'non-member'|'unknown';language:'vi'|'en';deposit:number;earlyImpactor?:boolean;earlyImpactorCount?:number;items:QuoteItem[]};
+export const chatQuoteSchema={type:'object',properties:{groupSize:{type:'integer',minimum:1,maximum:1000},earlyImpactorCount:{type:'integer',minimum:0,maximum:1000},earlyImpactor:{type:'boolean'},currency:{type:'string',enum:['VND','USD']},member:{type:'string',enum:['member','non-member','unknown']},language:{type:'string',enum:['vi','en']},deposit:{type:'integer',minimum:0,maximum:10000000000},items:{type:'array',minItems:1,maxItems:32,items:{type:'object',properties:{earlyQuantity:{type:'integer',minimum:0,maximum:1000},id:{type:'string',enum:quoteItemIds},quantity:{type:'integer',minimum:1,maximum:1000},unit:{type:'string',enum:['person','room','villa']}},required:['id','quantity','unit'],additionalProperties:false}}},required:['currency','member','language','deposit','earlyImpactor','items'],additionalProperties:false};
+type QuoteItem={id:string;quantity:number;earlyQuantity?:number;unit:'person'|'room'|'villa'};
+type Quote={groupSize?:number;currency:'VND'|'USD';member:'member'|'non-member'|'unknown';language:'vi'|'en';deposit:number;earlyImpactor?:boolean;earlyImpactorCount?:number;items:QuoteItem[]};
 export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=new Date()):string|null {
  if(!input||typeof input!=='object')return null;const q=input as Quote;
  if(!['VND','USD'].includes(q.currency)||!['member','non-member','unknown'].includes(q.member)||(q.language!==undefined&&!['vi','en'].includes(q.language))||!Number.isSafeInteger(q.deposit)||q.deposit<0||q.deposit>1e10||!Array.isArray(q.items)||!q.items.length||q.items.length>32)return null;
  const en=(q.language||fallbackLocale)==='en';const format=q.currency==='USD'?usd:money;
  if(q.earlyImpactor!==undefined&&typeof q.earlyImpactor!=='boolean')return null;
  if(q.earlyImpactorCount!==undefined&&(!Number.isInteger(q.earlyImpactorCount)||q.earlyImpactorCount<0||q.earlyImpactorCount>1000))return null;
- const early=q.currency==='VND'&&(q.earlyImpactor===true||!!q.earlyImpactorCount);
- const earlyCount=q.earlyImpactorCount??(early?1:0);
- const legacyEarly=early&&q.earlyImpactorCount===undefined;
+ const tickets=['combo','culture','gala','none'];
+ if(q.items.some(item=>!item||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000))return null;
+ const ticketItems=q.items.filter(item=>tickets.includes(item.id));
+ const paidItems=ticketItems.filter(item=>item.id!=='none');
+ const ticketQuantity=ticketItems.reduce((sum,item)=>sum+item.quantity,0);
+ const groupSize=q.groupSize??ticketQuantity;
+ if(q.groupSize!==undefined&&(!Number.isInteger(q.groupSize)||q.groupSize<1||q.groupSize>1000||ticketItems.some(item=>item.quantity>q.groupSize!)||(ticketQuantity>0&&q.groupSize>ticketQuantity)))return null;
+ if(ticketQuantity>1000)return null;
+ if(q.items.some(item=>item.earlyQuantity!==undefined&&(!tickets.includes(item.id)||item.id==='none'||!Number.isInteger(item.earlyQuantity)||item.earlyQuantity<0||item.earlyQuantity>item.quantity)))return null;
+ const allocated=paidItems.some(item=>item.earlyQuantity!==undefined);
+ const allocatedCount=paidItems.reduce((sum,item)=>sum+(item.earlyQuantity??0),0);
+ if(allocated&&q.earlyImpactorCount!==undefined&&allocatedCount!==q.earlyImpactorCount)return null;
+ const early=q.currency==='VND'&&(q.earlyImpactor===true||!!q.earlyImpactorCount||allocatedCount>0);
+ const earlyCount=q.earlyImpactorCount??(allocated?allocatedCount:early?1:0);
+ const legacyEarly=early&&q.earlyImpactorCount===undefined&&!allocated;
+ if(ticketQuantity>0&&earlyCount>groupSize)return null;
+ if(early&&!legacyEarly&&!allocated&&paidItems.length>1)return en?'How many Early Impactor guests have combo, Culture Night and Gala Night tickets? Please specify the split.':'Bạn cho biết số người Early Impactor đi combo, Culture Night lẻ và Gala Night lẻ để mình tính đúng giá nhé.';
  if(q.member==='unknown'&&!legacyEarly)return en?'Are you a **JCI Member** or **Non-member**? Please confirm so I can calculate the correct price.':'Bạn là **JCI Member** hay **Non-member**? Bạn xác nhận giúp mình để mình tính đúng giá nhé.';
  const earlyCredit=q.currency==='VND'&&earlyCount>0&&q.deposit===0;
  const credit=earlyCredit?EARLY_IMPACTOR_CREDIT*earlyCount:q.deposit;
- const tickets=['combo','culture','gala','none'];const members=[legacyEarly?'member':q.member] as ('member'|'non-member')[];
+ const members=[legacyEarly?'member':q.member] as ('member'|'non-member')[];
  const unknown=new Set<string>();const seen = new Set<string>();const lines:{label:string;prices:number[]}[]=[];
  for(const item of q.items){
   if(!item||!quoteItemIds.includes(item.id)||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>1000||!['person','room','villa'].includes(item.unit))return null;
@@ -35,8 +49,7 @@ export function calculateChatQuote(input:unknown,fallbackLocale:'vi'|'en',date=n
   let prices:number[];
   if(q.currency==='VND'&&tickets.includes(item.id)){
    label=en?({combo:'Culture Night + Gala Night',culture:'Culture Night',gala:'Gala Night',none:'No program ticket'}[item.id as ProgramTicket]):programTicketNames[item.id as ProgramTicket];
-   if(q.earlyImpactorCount!==undefined&&earlyCount>count)return null;
-   prices=members.map(member=>legacyEarly?programPrice('early',member,item.id as ProgramTicket)*count:programPricing(currentTier(date,item.id as ProgramTicket),member,item.id as ProgramTicket,count,count>1?'group':'individual',q.earlyImpactorCount??0).total);
+   prices=members.map(member=>legacyEarly?programPrice('early',member,item.id as ProgramTicket)*count:programPricing(currentTier(date,item.id as ProgramTicket),member,item.id as ProgramTicket,count,groupSize>1?'group':'individual',allocated?(item.earlyQuantity??0):(q.earlyImpactorCount??0),date,groupSize).total);
   } else if(q.currency==='VND'&&resort){prices=members.map(()=>resort.price*count);}
   else if(q.currency==='VND'&&addon){prices=members.map(()=>addon.price*count);}
   else if(q.currency==='USD'&&(pack||extra||item.id==='golf')){prices=members.map(()=>(pack?.price??extra?.price??internationalGolfPriceUsd)*count);}

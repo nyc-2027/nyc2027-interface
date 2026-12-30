@@ -36,6 +36,9 @@ test('event context includes current ticket prices, revised golf date and suppor
   assert.ok(context.includes('never add 699000 again'));
   assert.ok(context.includes('mixed groups must confirm membership'));
   assert.ok(context.includes('1850000'));
+  assert.ok(context.includes('từ 10 người 1950000'));
+  assert.ok(context.includes('từ 10 người 2100000'));
+  assert.ok(context.includes('từ 20 người 2000000'));
   for (const price of ['1800000', '850000', '950000']) assert.ok(context.includes(price));
   assert.ok(context.length < 16500);
   for (const locale of ['vi', 'en'] as const) {

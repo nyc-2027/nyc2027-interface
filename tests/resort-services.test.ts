@@ -44,7 +44,7 @@ test('resort quantities charge per person, bicycle time block and kart ride rath
 });
 
 test('group combo and per-person Early credit stay intact with supplemental services', () => {
-  const booking = buildRegistration({ ...details, programTicket: 'combo', travelMode: 'group', quantity: 20, earlyImpactorCount: 2, extraServices: { 'kart-double': 1 } });
+  const booking = buildRegistration({ ...details, programTicket: 'combo', travelMode: 'group', quantity: 20, earlyImpactorCount: 2, extraServices: { 'kart-double': 1 } },new Date('2026-12-31T12:00:00+07:00'));
   assert.equal(booking.order.total, 2 * 1800000 + 18 * 1850000 - 2 * 699000 + 400000);
 });
 

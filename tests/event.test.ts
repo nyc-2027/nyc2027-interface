@@ -1,15 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, programPrice, programPricing, programTicketLabel, servicesForMode, orderMoney, confirmedRevenue, type Order, type ProgramTicket } from '../src/lib/event';
+import { addons, addonsForMode, calculateTotal, comboPrice, currentTier, programPrice, programPricing, groupComboPrice, programTicketLabel, servicesForMode, orderMoney, confirmedRevenue, type Order, type ProgramTicket } from '../src/lib/event';
 import { internationalPackages, indicativeUsdRate } from '../src/lib/international';
 import { program, programSession } from '../src/lib/agenda';
 
-test('20-person group rate applies across tiers and categories while Early tickets retain their price',()=>{
- for(const tier of ['priority','impactor'] as const)for(const member of ['member','non-member'] as const){
-  assert.equal(programPricing(tier,member,'combo',20,'group',0).total,37000000);
-  assert.equal(programPricing(tier,member,'combo',19,'group',0).total,19*programPrice(tier,member));
-  assert.equal(programPricing(tier,member,'combo',20,'group',2).total,36900000);
-  assert.equal(programPricing(tier,member,'combo',20,'individual',0).total,20*programPrice(tier,member));
+test('combo promotion changes at Vietnam midnight and applies at 10/20-person boundaries',()=>{
+ for(const [timestamp,ten,twenty] of [
+  ['2026-12-31T16:59:59.999Z',1950000,1850000],
+  ['2026-12-31T17:00:00.000Z',2100000,2000000],
+ ] as const){
+  const date=new Date(timestamp),tier=currentTier(date);
+  assert.equal(groupComboPrice(9,date),null);
+  for(const member of ['member','non-member'] as const){
+   for(const [quantity,price] of [[9,programPrice(tier,member)],[10,ten],[19,ten],[20,twenty],[21,twenty]]){
+    assert.equal(programPricing(tier,member,'combo',quantity,'group',0,date).total,quantity*price);
+   }
+   assert.deepEqual(programPricing(tier,member,'combo',20,'group',2,date).parts,[{early:true,quantity:2,price:1800000},{early:false,quantity:18,price:twenty}]);
+   assert.equal(programPricing(tier,member,'combo',20,'individual',0,date).total,20*programPrice(tier,member));
+   for(const [ticket,price] of [['none',0],['culture',850000],['gala',1000000]] as const)assert.equal(programPricing(tier,member,ticket,20,'group',0,date).total,20*price);
+   assert.equal(calculateTotal(tier,member,[],20,'combo',false,undefined,'group',{}, {},date),20*twenty);
+  }
  }
 });
 

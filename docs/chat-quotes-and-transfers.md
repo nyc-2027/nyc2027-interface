@@ -17,7 +17,9 @@ Gemini trả về ý định báo giá có cấu trúc (`status=quote`) trong c�
 - Package quốc tế tính USD theo bảng giá USD; không tự đổi đơn giá nội địa sang USD.
 - Các báo giá Việt/Anh được định dạng ở server theo ngôn ngữ model trích xuất từ câu hỏi mới nhất, không theo locale trang. Trích xuất có thể cần khách xác nhận lại nếu cách mô tả mơ hồ; không coi đó là đơn đặt chỗ.
 
-Quy tắc đoàn mới nhất trong [group-pricing.md](group-pricing.md): từ 20 người, vé combo thường 1.850.000đ; nếu nêu rõ số người Early thì chỉ các vé đó giữ giá Early và khấu trừ 699.000đ/người (thay cho mặc định một khoản cọc ở trên). Khoản cọc cụ thể vẫn được ưu tiên để tránh trừ trùng.
+Quy tắc đoàn mới nhất trong [group-pricing.md](group-pricing.md): đến hết 31/12/2026, combo thường cho đoàn từ 10 người là 1.950.000đ và từ 20 người là 1.850.000đ/người; từ 01/01/2027 lần lượt là 2.100.000đ và 2.000.000đ/người (giờ Việt Nam). Nếu nêu rõ số người Early thì chỉ các vé đó giữ giá Early và khấu trừ 699.000đ/người. Khoản cọc cụ thể vẫn được ưu tiên để tránh trừ trùng.
+
+Mốc đoàn tính theo tổng người của các loại vé, nên 10 combo + 5 Culture + 5 Gala hưởng mốc 20 cho mọi dòng. Culture lẻ/Gala lẻ luôn là 900.000đ/1.050.000đ cho đoàn 10 và 850.000đ/1.000.000đ cho đoàn 20, ở cả hai giai đoạn. Quote có thể ghi `groupSize` khi cùng người xuất hiện ở nhiều đêm để không đếm trùng. Mỗi dòng có `earlyQuantity` tùy chọn; nếu chỉ nêu tổng Early mà chưa chia theo loại vé, bot hỏi bổ sung thay vì áp dụng số Early lặp lại ở mọi dòng.
 
 Ví dụ ảnh BTC: hai người, hai đêm khách sạn 15/16, hai vé Culture và hai vé Gala, cọc 699.000đ, xe một chiều. Tại mức giá hiện tại: phần đã biết còn 6.681.000đ (Member) hoặc 6.881.000đ (Non-member), **chưa gồm xe một chiều**. Đây là fixture kiểm thử, không phải đơn hoặc giao dịch thật.
 

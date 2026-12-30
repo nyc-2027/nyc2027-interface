@@ -4,27 +4,32 @@ import { buildRegistration } from '../src/lib/registration-server';
 import { calculateTotal, currentTier, programPrice } from '../src/lib/event';
 const details = { name: 'Test Delegate', email: 'delegate@example.com', phone: '0901234567', member: 'member', chapter: 'JCI Hà Nội', travelMode: 'individual', addons: [], total: 1, status: 'confirmed', id: 'forged' };
 
-test('group combo discount starts at 20 and QR uses server-calculated totals',()=>{
- for(const member of ['member','non-member']){
-  const group={...details,member,travelMode:'group',earlyImpactorCount:0};
-  const nineteen=buildRegistration({...group,quantity:19});
-  assert.equal(nineteen.order.total,19*programPrice(currentTier(),'member'===member?'member':'non-member','combo'));
-  for(const quantity of [20,21]){
-   const booking=buildRegistration({...group,quantity,total:1,addons:['bus']});
-   assert.equal(booking.order.total,quantity*(1850000+500000));
-   assert.equal(booking.payment.amount,booking.order.total);
-   assert.equal(new URL(booking.payment.qrUrl).searchParams.get('amount'),String(booking.order.total));
-  }
-  for(const programTicket of ['culture','gala'] as const){
-   const booking=buildRegistration({...group,quantity:20,programTicket});
-   assert.equal(booking.order.total,20*programPrice(currentTier(),member==='member'?'member':'non-member',programTicket));
+test('group promotions use the server date, ignore forged totals and match the QR amount',()=>{
+ for(const [timestamp,ten,twenty] of [['2026-12-31T23:59:59.999+07:00',1950000,1850000],['2027-01-01T00:00:00+07:00',2100000,2000000]] as const){
+  const date=new Date(timestamp);
+  for(const member of ['member','non-member'] as const){
+   const group={...details,member,travelMode:'group',earlyImpactorCount:0};
+   for(const quantity of [9,10,19,20,21]){
+    const price=quantity>=20?twenty:quantity>=10?ten:programPrice(currentTier(date),member);
+    const booking=buildRegistration({...group,quantity,total:1,pricingDate:'2026-01-01',addons:['bus']},date);
+    assert.equal(booking.order.total,quantity*(price+500000));
+    assert.equal(booking.payment.amount,booking.order.total);
+    assert.equal(new URL(booking.payment.qrUrl).searchParams.get('amount'),String(booking.order.total));
+    assert.equal(booking.order.createdAt,date.toISOString());
+   }
+   const mixed=buildRegistration({...group,quantity:20,earlyImpactorCount:2},date);
+   assert.equal(mixed.order.total,2*1800000+18*twenty-2*699000);
+   for(const programTicket of ['culture','gala'] as const){
+    const booking=buildRegistration({...group,quantity:20,programTicket},date);
+    assert.equal(booking.order.total,20*(programTicket==='culture'?850000:1000000));
+   }
   }
  }
 });
 
 test('group Early count prices only those tickets as early and deducts their deposits',()=>{
  const group={...details,travelMode:'group',quantity:20,earlyImpactorCount:2};
- const booking=buildRegistration(group);
+ const booking=buildRegistration(group,new Date('2026-12-31T12:00:00+07:00'));
  assert.equal(booking.order.total,2*1800000+18*1850000-2*699000);
  assert.equal(booking.order.earlyImpactorCount,2);
  assert.equal(booking.order.earlyImpactor,true);

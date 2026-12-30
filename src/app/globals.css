@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+.group-ticket-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:20px 0; }
+.group-ticket-item { min-width:0; display:flex; flex-direction:column; padding:17px; border:1px solid #b8c9df; border-radius:10px; background:#f4f7fc; }
+.group-ticket-item .field { margin:0 0 15px; font-size:13px; }
+.group-ticket-item .field>small { display:block; min-height:3.4em; font-size:11px; color:#536780; margin:7px 0; }
+.group-ticket-item input[type=number] { width:100%; min-width:0; }
+.group-ticket-item .group-ticket-early-count { font-size:11px; color:#36557c; }
+.group-ticket-line-price { margin-top:auto; padding-top:12px; border-top:1px solid #cfdaea; }
+.group-ticket-line-price>small { display:block; color:#536780; font-size:10px; line-height:1.8; overflow-wrap:anywhere; }
+.group-ticket-line-price>strong { display:block; color:#163e74; font-size:17px; margin-top:8px; }
+.group-ticket-picker .group-ticket-count-error { color:#a21c38; font-weight:600; }
+.group-ticket-early { margin:16px 0; }
+@media(max-width:640px){.group-ticket-grid{grid-template-columns:1fr}.group-ticket-item .field>small{min-height:0}.group-ticket-item{padding:18px}}
+
 .brand.identity {
   display: inline-flex;
   align-items: center;

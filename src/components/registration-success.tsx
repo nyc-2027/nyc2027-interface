@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import type { Booking } from '@/lib/registration-client';
-import { money, orderMoney } from '@/lib/event';
+import { money, orderMoney,programTicketSummary } from '@/lib/event';
 import { transferLabels } from '@/lib/transfers';
 import { extraDescriptions } from '@/lib/resort-services';
 import { Check } from './icon';
@@ -26,6 +26,7 @@ export default function RegistrationSuccess({ booking, english = false }: { book
       <div><dt>{english ? 'Registration ID' : 'Mã đăng ký'}</dt><dd>{order.id}</dd></div>
       <div><dt>Email</dt><dd>{order.email}</dd></div>
       <div><dt>{english ? 'Tickets' : 'Số vé'}</dt><dd>{order.quantity ?? 1}</dd></div>
+      {order.ticketCounts&&<div><dt>{english?'Program tickets':'Vé chương trình'}</dt><dd>{programTicketSummary(order)}</dd></div>}
       <div><dt>{english ? 'Registration total' : 'Tổng giá trị đăng ký'}</dt><dd>{orderMoney(order)}</dd></div>
       {order.currency === 'USD' && <div><dt>{english ? 'Amount in VND' : 'Giá trị bằng VND'}</dt><dd>{money(payment.amount)}</dd></div>}
       {transferLabels(order.transfers,english).map(label => <div key={label}><dt>{english ? 'Transfer' : 'Chuyến xe'}</dt><dd>{label}</dd></div>)}

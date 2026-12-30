@@ -23,6 +23,19 @@ test('group quotes share registration pricing and only deduct stated Early headc
  assert.ok(calculateChatQuote({...quote,earlyImpactor:true,earlyImpactorCount:2,deposit:1398000},'vi',date)!.includes('35.502.000'));
  assert.equal(calculateChatQuote({...quote,earlyImpactorCount:21},'vi',date),null);
 });
+
+test('group combo quotes follow the new-year cutoff in both languages',()=>{
+ for(const [timestamp,ten,twenty] of [['2026-12-31T23:59:59.999+07:00',1950000,1850000],['2027-01-01T00:00:00+07:00',2100000,2000000]] as const){
+  for(const language of ['vi','en'] as const)for(const member of ['member','non-member'] as const){
+   for(const [quantity,unitPrice] of [[10,ten],[19,ten],[20,twenty],[21,twenty]]){
+    const quote={...base,language,member,deposit:0,earlyImpactor:false,earlyImpactorCount:0,items:[{id:'combo',quantity,unit:'person'}]};
+    const answer=calculateChatQuote(quote,language,new Date(timestamp))!;
+    const expected=new Intl.NumberFormat('vi-VN').format(quantity*unitPrice);
+    assert.ok(answer.includes(expected),`${timestamp} ${quantity} ${language}`);
+   }
+  }
+ }
+});
 test('Early Impactor deducts 699k once per domestic order and never doubles a stated deposit',()=>{
  const quote={...base,member:'member',earlyImpactor:true,deposit:0,items:[{id:'combo',quantity:2,unit:'person'}]};
  assert.ok(calculateChatQuote(quote,'vi',date)!.includes('2.901.000'));
