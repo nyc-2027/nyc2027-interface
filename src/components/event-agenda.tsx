@@ -64,6 +64,7 @@ export default function EventAgenda() {
                       <p>{session.description[locale]}</p>
                       <TourContact tourId={session.id} en={locale === 'en'} />
                       {session.id === 'culture' && <Link className="button gold small" href="/17SDGs-COSTUME-RUNWAY">{locale === 'en' ? 'Register for Costume Challenge' : 'Đăng ký Costume Challenge'}</Link>}
+                      {session.id === 'culture' && <a className="button small" href="/culture-village">Vietnam Culture Village ↗</a>}
                       <SessionLocation session={session} />
                     </div>
                   </article>
