@@ -25,8 +25,8 @@ test('only the 17 eligible chapters and official SDG colours/icons are offered',
 });
 test('registration preserves manual goal selections and rejects invalid or random inputs',()=>{
  for(const goals of [[3,1],[17,2,6]]){const data=validateCultureRegistration({...valid,sdgs:goals});assert.deepEqual(data.sdgs,[...goals].sort((a,b)=>a-b));assert.ok(!Object.hasOwn(data,'sdg_count'));}
- for(const participants of [1,2,3])assert.equal(validateCultureRegistration({...valid,participants}).participants,participants);
- for(const change of [{sdgs:[]},{sdgs:[1]},{sdgs:[1,2,3,4]},{sdgs:[1,1]},{sdgs:[0]},{sdgs:[18]},{sdgs:['1']},{sdgs:[1.5]},{sdgs:undefined},{sdg_count:2},{chapter_id:18},{chapter_id:'1'},{consent:false},{contact_name:'   '},{phone:'abcdefgh'},{phone:'++++1234'},{participants:0},{participants:4},{participants:10000},{participants:1.5}])assert.throws(()=>validateCultureRegistration({...valid,...change}),/INVALID/);
+ for(const participants of [1,2,3,4,5])assert.equal(validateCultureRegistration({...valid,participants}).participants,participants);
+ for(const change of [{sdgs:[]},{sdgs:[1]},{sdgs:[1,2,3,4]},{sdgs:[1,1]},{sdgs:[0]},{sdgs:[18]},{sdgs:['1']},{sdgs:[1.5]},{sdgs:undefined},{sdg_count:2},{chapter_id:18},{chapter_id:'1'},{consent:false},{contact_name:'   '},{phone:'abcdefgh'},{phone:'++++1234'},{participants:0},{participants:6},{participants:10000},{participants:1.5}])assert.throws(()=>validateCultureRegistration({...valid,...change}),/INVALID/);
  assert.deepEqual(validateCultureScripts({script_vi:' Nháp ',script_en:''}),{script_vi:'Nháp',script_en:''});
  assert.ok(!cultureSubmitted({script_vi:'Nháp',script_en:''}));assert.ok(cultureSubmitted({script_vi:'Việt',script_en:'English'}));
  assert.throws(()=>validateCultureScripts({script_vi:'x'.repeat(20001),script_en:'English'}));
@@ -46,7 +46,7 @@ test('management codes validate structure and administrative actions do not acce
  assert.throws(()=>validateCultureAdmin('admin_order',{ids:[id,id]}));
  assert.throws(()=>validateCultureAdmin('admin_settings',{enabled:true,scoring_confirmed:false,opens_at:'2027-02-01',closes_at:'2027-01-01',rehearsal_at:null}));
  assert.equal(validateCultureAdmin('admin_update',{...valid,id,sdgs:[1,3],script_vi:'Việt',script_en:'English'}).id,id);
- assert.throws(()=>validateCultureAdmin('admin_update',{...valid,id,sdgs:[1,3],participants:4,script_vi:'Việt',script_en:'English'}),/INVALID/);
+ assert.throws(()=>validateCultureAdmin('admin_update',{...valid,id,sdgs:[1,3],participants:6,script_vi:'Việt',script_en:'English'}),/INVALID/);
 });
 test('SDG cards reflect ownership and selection without exposing private fields',()=>{
  for(const en of [false,true]){

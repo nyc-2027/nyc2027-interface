@@ -11,7 +11,7 @@
 
 Entry points are on the homepage, the Culture Night agenda session, and the existing admin sidebar.
 
-The old `/culture-night` and `/en/culture-night` URLs permanently redirect to the new form URLs. Admin and API URLs remain unchanged. Delegates manually select 2–3 distinct SDGs from all 17. Different chapters may choose the same goals; no goal is disabled because another chapter selected it. Each chapter may have at most 3 performers on stage.
+The old `/culture-night` and `/en/culture-night` URLs permanently redirect to the new form URLs. Admin and API URLs remain unchanged. Delegates manually select 2–3 distinct SDGs from all 17. Different chapters may choose the same goals; no goal is disabled because another chapter selected it. Each chapter may have at most 5 performers on stage.
 
 The complete performance, including narration, must last no more than **2 minutes (120 seconds)**. V18 enforces the revised minimum of 2 SDGs for new registrations and admin edits. Existing entries with one SDG are retained and can still save narration, be cancelled or have a code rotated; the COC should review them against the revised rules. V18 does not assign an extra goal automatically.
 
@@ -19,7 +19,7 @@ The complete performance, including narration, must last no more than **2 minute
 
 Migration `db/migration/V12__culture_night_costume_challenge.sql` adds isolated `culture_*` tables and functions. It does not alter ticketing, payment or game tables. Do not edit previously applied migrations.
 
-V13 enforces the revised 1–3 performer limit for new registrations and participant-count edits at database level, alongside public/admin API validation. Existing entries above 3 are preserved and may still update narration or be cancelled. The COC must review these entries and reduce the count to at most 3 when editing. No existing count is silently changed.
+V19 raises the V13 stage limit to 1–5 performers for new registrations and participant-count edits, alongside public/admin API validation. Run `pnpm db:migrate` before deploying the updated app. Existing entries are preserved; no count is silently changed. Entries above 5 must be reduced to at most 5 when editing their participant count.
 
 V14 originally preserved existing allocations and changed new registration to a server-side random draw. The old transactional implementation is renamed `culture_run_internal` and its service-role execution privilege is revoked; only the new wrapper is exposed. It validates `sdg_count`, rejects supplied `sdgs`, locks the settings row, and samples the available pool with `ORDER BY random() LIMIT count` before committing through the existing transaction. Admins can still adjust goals deliberately. V15 below replaces its exclusive-pool behaviour.
 

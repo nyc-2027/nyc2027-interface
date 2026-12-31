@@ -27,7 +27,7 @@ export function cultureOpen(settings:CultureSettings, date = new Date()) {
 export function cultureSubmitted(entry:Pick<CultureEntry,'script_vi'|'script_en'>) { return !!entry.script_vi.trim() && !!entry.script_en.trim(); }
 export function validateCultureContact(input:Record<string,unknown>) {
   const { chapter_id,contact_name,phone,participants,consent } = input;
-  if (!Number.isInteger(chapter_id) || Number(chapter_id)<1 || Number(chapter_id)>17 || typeof contact_name!=='string' || !contact_name.trim() || contact_name.trim().length>120 || typeof phone!=='string' || !/^[+0-9 ()-]{8,30}$/.test(phone.trim()) || phone.replace(/\D/g,'').length<8 || !Number.isInteger(participants) || Number(participants)<1 || Number(participants)>3 || consent!==true) throw new Error('INVALID');
+  if (!Number.isInteger(chapter_id) || Number(chapter_id)<1 || Number(chapter_id)>17 || typeof contact_name!=='string' || !contact_name.trim() || contact_name.trim().length>120 || typeof phone!=='string' || !/^[+0-9 ()-]{8,30}$/.test(phone.trim()) || phone.replace(/\D/g,'').length<8 || !Number.isInteger(participants) || Number(participants)<1 || Number(participants)>5 || consent!==true) throw new Error('INVALID');
   return { chapter_id:Number(chapter_id),contact_name:contact_name.trim(),phone:phone.trim(),participants:Number(participants),consent:true,rules_version:cultureRulesVersion };
 }
 export function validateCultureRegistration(input:Record<string,unknown>) {
@@ -44,7 +44,7 @@ export function validateCultureScripts(input:Record<string,unknown>) {
   return { script_vi:input.script_vi.trim(),script_en:input.script_en.trim() };
 }
 export const cultureErrors:Record<string,{vi:string;en:string}> = {
-  INVALID:{vi:'Vui lòng kiểm tra các trường bắt buộc, số thành viên từ 1 đến 3 và chọn từ 2 đến 3 SDGs.',en:'Check the required fields, enter 1–3 performers and select 2–3 SDGs.'},
+  INVALID:{vi:'Vui lòng kiểm tra các trường bắt buộc, số thành viên từ 1 đến 5 và chọn từ 2 đến 3 SDGs.',en:'Check the required fields, enter 1–5 performers and select 2–3 SDGs.'},
   // Compatibility with older databases; shared goals do not emit these errors.
   SDG_TAKEN:{vi:'Chưa hoàn tất đăng ký. Vui lòng thử lại hoặc liên hệ BTC.',en:'Registration could not be completed. Retry or contact the COC.'},
   SDG_UNAVAILABLE:{vi:'Chưa hoàn tất đăng ký. Vui lòng thử lại hoặc liên hệ BTC.',en:'Registration could not be completed. Retry or contact the COC.'},

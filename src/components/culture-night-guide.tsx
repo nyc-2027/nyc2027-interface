@@ -17,7 +17,7 @@ export default function CultureNightGuide({en,settings}:{en:boolean;settings?:Cu
     <dl className="culture-guide-facts">
       <div><Users size={21} aria-hidden="true"/><dt>{en?'Per chapter':'Mỗi Chi hội'}</dt><dd>01 <small>{en?'performance':'tiết mục'}</small></dd></div>
       <div><Palette size={21} aria-hidden="true"/><dt>{en?'Choose your goals':'Tự chọn mục tiêu'}</dt><dd>2–3 <small>SDGs</small></dd></div>
-      <div><Users size={21} aria-hidden="true"/><dt>{en?'On stage':'Lên sân khấu'}</dt><dd>≤ 3 <small>{en?'performers':'thành viên'}</small></dd></div>
+      <div><Users size={21} aria-hidden="true"/><dt>{en?'On stage':'Lên sân khấu'}</dt><dd>≤ 5 <small>{en?'performers':'thành viên'}</small></dd></div>
       <div><Clock3 size={21} aria-hidden="true"/><dt>{en?'Performance + narration':'Trình diễn + thuyết minh'}</dt><dd>2 <small>{en?'minutes maximum':'phút tối đa'}</small></dd></div>
     </dl>
     <div className="culture-guide-sharing"><Palette size={22} aria-hidden="true"/><div><strong>{en?'Shared goals, different stories':'Chung mục tiêu, riêng bản sắc'}</strong><p>{en?'Different chapters may choose the same SDGs. All 17 goals remain selectable, including those already chosen by another chapter.':'Các Chi hội có thể chọn trùng SDGs. Bạn vẫn được chọn trong đủ 17 mục tiêu, kể cả mục tiêu đã có Chi hội đăng ký.'}</p></div></div>
